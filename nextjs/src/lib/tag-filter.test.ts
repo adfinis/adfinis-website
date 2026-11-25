@@ -5,12 +5,7 @@ vi.mock("next/headers", () => ({
 }))
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }))
 
-import {
-  hasTagFilter,
-  parseTagFilter,
-  mapTagFilterToHref,
-  toggleTag,
-} from "./tag-filter"
+import { hasTagFilter, parseTagFilter, mapTagFilterToHref } from "./tag-filter"
 
 describe("hasTagFilter", () => {
   test("is false without a filter or with only empty groups", () => {
@@ -57,25 +52,14 @@ describe("parseTagFilter", () => {
 })
 
 describe("filter links", () => {
-  const redHat = { group: "partner", slug: "red-hat" } as const
-  const cloud = { group: "solution", slug: "cloud" } as const
-
-  test("a link adds its slug and drops the page", () => {
-    expect(mapTagFilterToHref(toggleTag({}, redHat))).toBe("?partner=red-hat")
+  test("a link holds every chosen slug, and none for an empty group", () => {
+    expect(mapTagFilterToHref({ partner: ["red-hat"] })).toBe(
+      "?partner=red-hat",
+    )
     expect(
-      mapTagFilterToHref(toggleTag({ solution: ["security"] }, cloud)),
+      mapTagFilterToHref({ partner: [], solution: ["security", "cloud"] }),
     ).toBe("?solution=security,cloud")
-  })
-
-  test("a link on a chosen tag removes its slug", () => {
-    expect(
-      mapTagFilterToHref(
-        toggleTag({ partner: ["red-hat"], solution: ["cloud"] }, redHat),
-      ),
-    ).toBe("?solution=cloud")
-    expect(
-      mapTagFilterToHref(toggleTag({ partner: ["red-hat"] }, redHat)),
-    ).toBe("?")
+    expect(mapTagFilterToHref({ partner: [] })).toBe("?")
   })
 
   test("groups keep a fixed order whatever the order chosen", () => {
