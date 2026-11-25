@@ -5,7 +5,12 @@ vi.mock("next/headers", () => ({
 }))
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }))
 
-import { hasTagFilter, parseTagFilter, mapTagFilterToHref } from "./tag-filter"
+import {
+  mapTagsToCardLabels,
+  hasTagFilter,
+  parseTagFilter,
+  mapTagFilterToHref,
+} from "./tag-filter"
 
 describe("hasTagFilter", () => {
   test("is false without a filter or with only empty groups", () => {
@@ -80,4 +85,19 @@ describe("filter links", () => {
       "?partner=a%26b%3Dc",
     )
   })
+})
+
+test("card labels: the kind first, then only partner tags, linked to the filter", () => {
+  expect(
+    mapTagsToCardLabels({ text: "News", href: "/en/news" }, [
+      { name: "Red Hat", slug: "red-hat", group: "partner" },
+      { name: "Zurich", slug: "zurich", group: "location" },
+    ]),
+  ).toEqual([
+    { text: "News", href: "/en/news" },
+    { text: "Red Hat", href: "/en/news?partner=red-hat" },
+  ])
+  expect(
+    mapTagsToCardLabels({ text: "Event", href: "/en/events" }),
+  ).toHaveLength(1)
 })
