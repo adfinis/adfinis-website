@@ -6,10 +6,10 @@ vi.mock("next/headers", () => ({
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }))
 
 import {
+  mapTagsToCardLabels,
   hasTagFilter,
   parseTagFilter,
   mapTagFilterToHref,
-  toggleTag,
 } from "./tag-filter"
 
 describe("hasTagFilter", () => {
@@ -57,25 +57,14 @@ describe("parseTagFilter", () => {
 })
 
 describe("filter links", () => {
-  const redHat = { group: "partner", slug: "red-hat" } as const
-  const cloud = { group: "solution", slug: "cloud" } as const
-
-  test("a link adds its slug and drops the page", () => {
-    expect(mapTagFilterToHref(toggleTag({}, redHat))).toBe("?partner=red-hat")
+  test("a link holds every chosen slug, and none for an empty group", () => {
+    expect(mapTagFilterToHref({ partner: ["red-hat"] })).toBe(
+      "?partner=red-hat",
+    )
     expect(
-      mapTagFilterToHref(toggleTag({ solution: ["security"] }, cloud)),
+      mapTagFilterToHref({ partner: [], solution: ["security", "cloud"] }),
     ).toBe("?solution=security,cloud")
-  })
-
-  test("a link on a chosen tag removes its slug", () => {
-    expect(
-      mapTagFilterToHref(
-        toggleTag({ partner: ["red-hat"], solution: ["cloud"] }, redHat),
-      ),
-    ).toBe("?solution=cloud")
-    expect(
-      mapTagFilterToHref(toggleTag({ partner: ["red-hat"] }, redHat)),
-    ).toBe("?")
+    expect(mapTagFilterToHref({ partner: [] })).toBe("?")
   })
 
   test("groups keep a fixed order whatever the order chosen", () => {
@@ -96,4 +85,19 @@ describe("filter links", () => {
       "?partner=a%26b%3Dc",
     )
   })
+})
+
+test("card labels: the kind first, then only partner tags, linked to the filter", () => {
+  expect(
+    mapTagsToCardLabels({ text: "News", href: "/en/news" }, [
+      { name: "Red Hat", slug: "red-hat", group: "partner" },
+      { name: "Zurich", slug: "zurich", group: "location" },
+    ]),
+  ).toEqual([
+    { text: "News", href: "/en/news" },
+    { text: "Red Hat", href: "/en/news?partner=red-hat" },
+  ])
+  expect(
+    mapTagsToCardLabels({ text: "Event", href: "/en/events" }),
+  ).toHaveLength(1)
 })
