@@ -7,7 +7,8 @@ export const SITE_NAME = "Adfinis"
 export const DEFAULT_SHARE_IMAGE =
   "https://adfinis-assets.ams3.cdn.digitaloceanspaces.com/public-assets/Adfinis_Blue_3_41b329491f_25f3a40e9e.png"
 
-const OG_LOCALE: Record<Locale, string> = {
+// Arabic has no confirmed Open Graph locale yet, so og:locale is omitted for it.
+const OG_LOCALE: Partial<Record<Locale, string>> = {
   en: "en_US",
   "en-au": "en_AU",
   "de-ch": "de_CH",

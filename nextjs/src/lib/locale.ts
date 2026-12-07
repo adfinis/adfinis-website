@@ -1,4 +1,4 @@
-export const locales = ["en", "en-au", "nl", "de-ch", "de-de"] as const
+export const locales = ["en", "en-au", "nl", "de-ch", "de-de", "ar"] as const
 
 export type Locale = (typeof locales)[number]
 
@@ -19,6 +19,9 @@ export function detectLocale(
   }
   if (tag.startsWith("en")) {
     return tag.includes("-au") || tag.includes("-nz") ? "en-au" : "en"
+  }
+  if (tag === "ar" || tag.startsWith("ar-")) {
+    return "ar"
   }
   return fallback
 }

@@ -1,0 +1,81 @@
+{
+    "cookieBanner": {
+        "text": "نستخدم ملفات تعريف الارتباط لنضمن لك أفضل تجربة على موقعنا. باستخدامك لموقعنا، فإنك توافق على [سياسة ملفات تعريف الارتباط](/en/privacy-policy) الخاصة بنا.",
+        "accept": "قبول الكل",
+        "reject": "رفض الكل",
+        "personalize": "تخصيص"
+    },
+    "forms": {
+        "firstName": "الاسم الأول",
+        "lastName": "اسم العائلة",
+        "email": "البريد الإلكتروني",
+        "phone": "رقم الهاتف",
+        "companyName": "اسم الشركة",
+        "jobFunction": "المسمى الوظيفي",
+        "message": "الرسالة",
+        "acceptPrivacyPolicy": "أوافق على سياسة الخصوصية الخاصة بـ Adfinis",
+        "agreeToReceiveMail": "أوافق على تلقي مراسلات أخرى من Adfinis وشركائها",
+        "submitSuccessful": "شكرًا لك! تم إرسال ردّك بنجاح.",
+        "submitAnotherPrompt": "هل تحتاج إلى إرسال نموذج آخر؟",
+        "submitAnotherLink": "انقر هنا لإرسال نموذج جديد."
+    },
+    "validation": {
+        "required": "هذا الحقل مطلوب.",
+        "email": "يُرجى إدخال عنوان بريد إلكتروني صالح.",
+        "min": "يجب ألا يقل عدد أحرف هذا الحقل عن ${min}.",
+        "max": "يجب ألا يزيد عدد أحرف هذا الحقل عن ${max}.",
+        "oneOf": "يجب أن تكون قيمة هذا الحقل إحدى القيم التالية: ${values}.",
+        "privacyPolicy": "يجب الموافقة على سياسة الخصوصية.",
+        "agreeToReceiveMail": "هذا الحقل مطلوب",
+        "phone": {
+            "format": "صيغة رقم الهاتف غير صحيحة.",
+            "short": "رقم الهاتف قصير جدًا.",
+            "long": "رقم الهاتف طويل جدًا."
+        }
+    },
+    "pages": {
+        "events": {
+            "title": "تفاصيل الفعالية",
+            "cta": "سجّل الآن",
+            "dateEvent": "تاريخ الفعالية",
+            "pastEvent": "فعالية سابقة",
+            "pastEvents": "الفعاليات السابقة"
+        },
+        "notFound": {
+            "body": "## 404\nدمّر غزاة الفضاء هذه الصفحة! انتقم منهم!\nاستخدم `space` للإطلاق و`←` و`→` للتحرك!",
+            "cta": "تواصل معنا",
+            "stayInTouch": "## ابقَ على تواصل"
+        }
+    },
+    "common": {
+        "of": "من",
+        "publishedAt": "نُشر في",
+        "download": "تنزيل"
+    },
+    "ui": {
+        "localeSwitcherAriaLabel": "تغيير اللغة",
+        "mobileHamburgerAriaLabel": "فتح القائمة الرئيسية",
+        "paginationAriaLabel": "التنقل بين الصفحات"
+    },
+    "footer": {
+        "solutions": "الحلول",
+        "partnersProducts": "الشركاء والمنتجات",
+        "about": "من نحن"
+    },
+    "languageSelector": {
+        "title": "اختر لغتك",
+        "detectedText": "لاحظنا أن متصفحك مضبوط على **${language}.** ما اللغة التي تفضّل استخدامها على موقعنا؟",
+        "selectLabel": "اختر لغتك ومنطقتك",
+        "cancel": "إلغاء",
+        "confirm": "تأكيد",
+        "footer": "يمكنك دائمًا تغيير اللغة لاحقًا من القائمة.",
+        "languages": {
+            "ar": "العربية",
+            "de-ch": "Deutsch (Schweiz)",
+            "de-de": "Deutsch (Deutschland)",
+            "en": "English (International)",
+            "en-au": "English (Australia & New Zealand)",
+            "nl": "Nederlands (Nederland)"
+        }
+    }
+}

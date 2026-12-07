@@ -79,7 +79,7 @@ export default function GatedContentForm({
             type="button"
             onClick={() => setFormOpened(true)}
           >
-            Download
+            {dictionary.common.download}
           </Button>
         </>
       )}
@@ -104,7 +104,7 @@ export default function GatedContentForm({
               rel="noopener noreferrer"
               download
             >
-              Download
+              {dictionary.common.download}
             </a>
           )}
         </>
