@@ -20,9 +20,8 @@ export function detectLocale(
   if (tag.startsWith("en")) {
     return tag.includes("-au") || tag.includes("-nz") ? "en-au" : "en"
   }
-  if (tag === "ar" || tag.startsWith("ar-")) {
-    return "ar"
-  }
+  // Arabic browsers intentionally fall back until the Arabic route exists.
+  // TODO(AW-420): restore `tag === "ar" || tag.startsWith("ar-")` → "ar".
   return fallback
 }
 

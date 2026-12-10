@@ -16,11 +16,6 @@ describe("detectLocale", () => {
     ["en-GB", "en"],
     ["en-AU", "en-au"],
     ["en-NZ", "en-au"], // New Zealand shares the AU/NZ locale
-    ["ar", "ar"],
-    ["ar-EG", "ar"],
-    ["ar-SA", "ar"],
-    ["ar-AE", "ar"],
-    ["ar-MA", "ar"],
   ])("maps %s → %s", (input, expected) => {
     expect(detectLocale(input)).toBe(expected)
   })
@@ -28,15 +23,22 @@ describe("detectLocale", () => {
   test("is case-insensitive", () => {
     expect(detectLocale("DE-ch")).toBe("de-ch")
     expect(detectLocale("EN-au")).toBe("en-au")
-    expect(detectLocale("AR-sa")).toBe("ar")
   })
 
   test("returns the fallback for unsupported languages", () => {
     expect(detectLocale("fr-FR")).toBe("en") // default fallback
     expect(detectLocale("ja")).toBe("en")
-    expect(detectLocale("arn")).toBe("en") // Mapudungun, not Arabic
     expect(detectLocale("fr-FR", "de-ch")).toBe("de-ch") // explicit fallback
   })
+
+  // TODO(AW-420): expect "ar" once Arabic routing exists.
+  test.each(["ar", "ar-EG", "ar-SA", "AR-sa"])(
+    "keeps the pre-Arabic fallback for %s",
+    (input) => {
+      expect(detectLocale(input)).toBe("en")
+      expect(detectLocale(input, "de-ch")).toBe("de-ch")
+    },
+  )
 
   test("returns the fallback for empty or missing input", () => {
     expect(detectLocale(undefined)).toBe("en")
