@@ -61,6 +61,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 
 describe("ActionWrappers language selector", () => {
@@ -137,5 +138,36 @@ describe("ActionWrappers language selector", () => {
     expect(push).not.toHaveBeenCalled()
     const reopened = await openPopover()
     expect(reopened.value).toBe("de-ch")
+  })
+
+  test("lists Arabic with its native label when the CMS links it", async () => {
+    renderSwitcher([...LOCALES, { locale: "ar", isActive: false, href: "/ar" }])
+    const select = await openPopover()
+    const arabic = Array.from(select.options).find((o) => o.value === "ar")
+    expect(arabic?.textContent).toBe("العربية")
+    fireEvent.change(select, { target: { value: "ar" } })
+    fireEvent.click(screen.getByRole("button", { name: /bestätigen/i }))
+    expect(push).toHaveBeenCalledWith("/ar")
+  })
+
+  // TODO(AW-420): expect العربية once Arabic browser detection is restored.
+  test("falls back to the active page language for Arabic browsers", async () => {
+    vi.spyOn(navigator, "language", "get").mockReturnValue("ar-EG")
+    renderSwitcher()
+    await openPopover()
+    expect(
+      screen.getByText(/Deutsch \(Schweiz\)/, { selector: "strong" }),
+    ).toBeDefined()
+    expect(screen.queryByText(/العربية/, { selector: "strong" })).toBeNull()
+  })
+
+  test("renders Arabic chrome when the active page is Arabic", async () => {
+    renderSwitcher([
+      { locale: "en", isActive: false, href: "/" },
+      { locale: "ar", isActive: true, href: "/ar" },
+    ])
+    fireEvent.click(screen.getByRole("button", { name: "تغيير اللغة" }))
+    expect(await screen.findByText("اختر لغتك")).toBeDefined()
+    expect(screen.getByRole("button", { name: "تأكيد" })).toBeDefined()
   })
 })

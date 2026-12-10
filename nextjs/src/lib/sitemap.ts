@@ -3,13 +3,17 @@ import { ABSOLUTE_URL } from "./absolute-url"
 import { type Locale, locales } from "./locale"
 import { strapiFetch } from "./strapi"
 const DEFAULT_LOCALE = "en"
-const HREFLANG_MAP: Record<Locale, string> = {
+// Only locales with an hreflang mapping are published in the sitemap. Arabic is
+// registered but has no public URLs yet, so it is deliberately left out.
+const HREFLANG_MAP: Partial<Record<Locale, string>> = {
   en: "en",
   "en-au": "en-AU",
   nl: "nl",
   "de-de": "de-DE",
   "de-ch": "de-CH",
 }
+
+const SITEMAP_LOCALES = locales.filter((locale) => locale in HREFLANG_MAP)
 
 export type SitemapAlternate = {
   locale: Locale
@@ -26,12 +30,12 @@ export type SitemapEntry = {
 export function buildIndexEntries(
   buildUrl: (locale: Locale) => string,
 ): SitemapEntry[] {
-  const alternates: SitemapAlternate[] = locales.map((locale) => ({
+  const alternates: SitemapAlternate[] = SITEMAP_LOCALES.map((locale) => ({
     locale,
     href: buildUrl(locale),
   }))
 
-  return locales.map((locale) => ({
+  return SITEMAP_LOCALES.map((locale) => ({
     loc: buildUrl(locale),
     lastmod: "2025-09-02T00:00:00+00:00",
     alternates,
@@ -55,14 +59,17 @@ export function buildContentEntries(
       const locale = loc.locale.toLowerCase() as Locale
       group.push({ locale, href: buildUrl(locale, loc.slug) })
     }
+    const publishedGroup = group.filter(
+      (member) => member.locale in HREFLANG_MAP,
+    )
 
-    for (const member of group) {
+    for (const member of publishedGroup) {
       if (!seen.has(member.href)) {
         seen.add(member.href)
         entries.push({
           loc: member.href,
           lastmod: "2025-09-02T00:00:00+00:00",
-          alternates: group,
+          alternates: publishedGroup,
         })
       }
     }
@@ -106,7 +113,7 @@ function renderEntry(entry: SitemapEntry): string {
 }
 
 export function buildHomepageEntries(): SitemapEntry[] {
-  const alternates: SitemapAlternate[] = locales.map((locale) => ({
+  const alternates: SitemapAlternate[] = SITEMAP_LOCALES.map((locale) => ({
     locale,
     href: `${ABSOLUTE_URL}/${locale}`,
   }))
@@ -118,7 +125,7 @@ export function buildHomepageEntries(): SitemapEntry[] {
       priority: "1.0",
       alternates,
     },
-    ...locales.map((locale) => ({
+    ...SITEMAP_LOCALES.map((locale) => ({
       loc: `${ABSOLUTE_URL}/${locale}`,
       lastmod: "2025-09-02T00:00:00+00:00",
       priority: "1.0",

@@ -6,12 +6,15 @@ import Link from "next/link"
 import IconSocial from "@/components/icons/icon-social"
 import FooterLegal from "@/components/layout/footer-legal"
 import { Locale } from "@/lib/locale"
+import { getDictionary } from "@/lib/get-dictionary.server"
 
 export default async function Footer({ locale }: { locale: Locale }) {
   const data = await getFooter(locale)
   if (!data) {
     return null
   }
+
+  const dictionary = await getDictionary(locale)
 
   const SOLUTIONS_SLUG = `/${locale.toLowerCase()}/${SOLUTIONS_SLUGS[locale.toLowerCase() as Locale]}`
   const PARTNER_PRODUCTS_SLUG = `/${locale.toLowerCase()}/${PARTNER_PRODUCTS_SLUGS[locale.toLowerCase() as Locale]}`
@@ -87,27 +90,42 @@ export default async function Footer({ locale }: { locale: Locale }) {
         href: "/en-au/accessibility-statement",
       },
     ],
+    // No Arabic legal pages exist yet, so these link to the English versions.
+    ar: [
+      {
+        text: "سياسة الخصوصية",
+        href: "/en/privacy-policy",
+      },
+      {
+        text: "الإشعار القانوني",
+        href: "/en/legal-notice",
+      },
+      {
+        text: "بيان إمكانية الوصول",
+        href: "/en/accessibility-statement",
+      },
+    ],
   }
 
   return (
     <FooterWrapper>
       <FooterElement title="Adfinis" text={data.description} />
       <FooterElement
-        title={`Solutions`}
+        title={dictionary.footer.solutions}
         links={data.solution_links.map((item: any) => ({
           text: item.link_label ?? item.page.metadata_title,
           href: `${SOLUTIONS_SLUG}/${item.page.slug}`,
         }))}
       />
       <FooterElement
-        title={`Partners & Products`}
+        title={dictionary.footer.partnersProducts}
         links={data.partner_product_links.map((item: any) => ({
           text: item.link_label ?? item.page.metadata_title,
           href:
             item.external_url ?? `${PARTNER_PRODUCTS_SLUG}/${item.page.slug}`,
         }))}
       />
-      <FooterElement title={`About`} links={aboutMap[locale]}>
+      <FooterElement title={dictionary.footer.about} links={aboutMap[locale]}>
         <div className="flex gap-6">
           <Link href={data.linkedin_url}>
             <IconSocial type={`linkedin`} />

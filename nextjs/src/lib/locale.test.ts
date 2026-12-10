@@ -31,6 +31,15 @@ describe("detectLocale", () => {
     expect(detectLocale("fr-FR", "de-ch")).toBe("de-ch") // explicit fallback
   })
 
+  // TODO(AW-420): expect "ar" once Arabic routing exists.
+  test.each(["ar", "ar-EG", "ar-SA", "AR-sa"])(
+    "keeps the pre-Arabic fallback for %s",
+    (input) => {
+      expect(detectLocale(input)).toBe("en")
+      expect(detectLocale(input, "de-ch")).toBe("de-ch")
+    },
+  )
+
   test("returns the fallback for empty or missing input", () => {
     expect(detectLocale(undefined)).toBe("en")
     expect(detectLocale("")).toBe("en")

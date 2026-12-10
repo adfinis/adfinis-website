@@ -4,6 +4,8 @@ import Title from "@/components/title"
 import Text from "@/components/text"
 import LinkButton from "@/components/link-button"
 import React from "react"
+import { getDictionary } from "@/lib/get-dictionary.server"
+import { type Locale } from "@/lib/locale"
 
 type ContentOffer = {
   title: string
@@ -22,11 +24,14 @@ type Props = {
   content_offer: ContentOffer
 }
 
-export default function ContentHighlightSection({
+export default async function ContentHighlightSection({
   section,
+  locale,
 }: {
   section: Props
+  locale: Locale
 }) {
+  const dictionary = await getDictionary(locale)
   const coverImage = (
     <img
       loading="lazy"
@@ -67,7 +72,7 @@ export default function ContentHighlightSection({
               variant="cta"
               size="large"
             >
-              Download
+              {dictionary.common.download}
             </LinkButton>
           )}
         </div>
