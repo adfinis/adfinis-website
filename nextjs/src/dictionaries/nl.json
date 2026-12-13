@@ -49,11 +49,18 @@
     },
     "common": {
         "of": "van",
-        "publishedAt": "Gepubliceerd op"
+        "publishedAt": "Gepubliceerd op",
+        "download": "Download"
     },
     "ui": {
         "localeSwitcherAriaLabel": "Selecteer taal",
-        "mobileHamburgerAriaLabel": "Open hoofdmenu"
+        "mobileHamburgerAriaLabel": "Open hoofdmenu",
+        "paginationAriaLabel": "Pagination"
+    },
+    "footer": {
+        "solutions": "Solutions",
+        "partnersProducts": "Partners & Products",
+        "about": "About"
     },
     "languageSelector": {
         "title": "Kies je taal",
@@ -63,6 +70,7 @@
         "confirm": "Bevestigen",
         "footer": "Je kunt je taal later altijd via het menu wijzigen.",
         "languages": {
+            "ar": "العربية",
             "de-ch": "Deutsch (Schweiz)",
             "de-de": "Deutsch (Deutschland)",
             "en": "English (International)",

@@ -49,11 +49,18 @@
     },
     "common": {
         "of": "von",
-        "publishedAt": "Veröffentlicht am"
+        "publishedAt": "Veröffentlicht am",
+        "download": "Download"
     },
     "ui": {
         "localeSwitcherAriaLabel": "Sprache wechseln",
-        "mobileHamburgerAriaLabel": "Hauptmenü öffnen"
+        "mobileHamburgerAriaLabel": "Hauptmenü öffnen",
+        "paginationAriaLabel": "Pagination"
+    },
+    "footer": {
+        "solutions": "Solutions",
+        "partnersProducts": "Partners & Products",
+        "about": "About"
     },
     "languageSelector": {
         "title": "Wählen Sie Ihre Sprache",
@@ -63,6 +70,7 @@
         "confirm": "Bestätigen",
         "footer": "Sie können Ihre Sprache jederzeit über das Menü ändern.",
         "languages": {
+            "ar": "العربية",
             "de-ch": "Deutsch (Schweiz)",
             "de-de": "Deutsch (Deutschland)",
             "en": "English (International)",

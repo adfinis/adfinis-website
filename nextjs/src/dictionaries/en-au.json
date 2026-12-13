@@ -49,11 +49,18 @@
     },
     "common": {
         "of": "of",
-        "publishedAt": "Published on"
+        "publishedAt": "Published on",
+        "download": "Download"
     },
     "ui": {
         "localeSwitcherAriaLabel": "Switch language",
-        "mobileHamburgerAriaLabel": "Open main menu"
+        "mobileHamburgerAriaLabel": "Open main menu",
+        "paginationAriaLabel": "Pagination"
+    },
+    "footer": {
+        "solutions": "Solutions",
+        "partnersProducts": "Partners & Products",
+        "about": "About"
     },
     "languageSelector": {
         "title": "Choose your language",
@@ -63,6 +70,7 @@
         "confirm": "Confirm",
         "footer": "You can always change your language later via the menu.",
         "languages": {
+            "ar": "العربية",
             "de-ch": "Deutsch (Schweiz)",
             "de-de": "Deutsch (Deutschland)",
             "en": "English (International)",

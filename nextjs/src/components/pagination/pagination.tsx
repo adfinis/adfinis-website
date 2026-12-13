@@ -28,7 +28,7 @@ const Pagination = async ({
 
   return (
     <nav
-      aria-label="Pagination"
+      aria-label={dictionary.ui.paginationAriaLabel}
       className="w-full flex justify-center mt-9 text-stone/75 text-14"
     >
       <ul className="flex items-center gap-4">
