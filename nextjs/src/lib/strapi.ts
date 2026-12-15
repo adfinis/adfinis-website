@@ -48,12 +48,14 @@ function validateLocale(locale: Locale) {
 }
 
 function sanitizeSlug(input: string) {
-  return input
+  const slug = input
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9\-_\s]/g, "")
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-")
+  if (!slug) return notFound()
+  return slug
 }
 
 export const TAG_GROUPS = ["partner", "location", "solution"] as const
