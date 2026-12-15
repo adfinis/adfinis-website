@@ -195,7 +195,7 @@ export function getPartnerAndProductsPage(locale: Locale, slug: string) {
 export function getSolutionPage(locale: Locale, slug: string) {
   validateLocale(locale)
   return strapi(
-    `solutions-pages/${slug}?locale=${normalizeLocale(locale)}&status=published`,
+    `solutions-pages/${sanitizeSlug(slug)}?locale=${normalizeLocale(locale)}&status=published`,
     { tags: [TAGS.SOLUTIONS_PAGE] },
   )
 }
@@ -211,7 +211,7 @@ export function getSolutionsOverview(locale: Locale) {
 export function getEventPage(locale: Locale, slug: string) {
   validateLocale(locale)
   return strapi(
-    `event-pages/${slug}?locale=${normalizeLocale(locale)}&status=published`,
+    `event-pages/${sanitizeSlug(slug)}?locale=${normalizeLocale(locale)}&status=published`,
     { tags: [TAGS.EVENT_PAGE] },
   )
 }
@@ -279,15 +279,18 @@ export function getLlm() {
 }
 
 export function getHallmark(id: string) {
-  return strapi(`hallmarks/${id}?populate=hallmark&status=published`, {
-    tags: [TAGS.HALLMARK],
-  })
+  return strapi(
+    `hallmarks/${encodeURIComponent(id)}?populate=hallmark&status=published`,
+    {
+      tags: [TAGS.HALLMARK],
+    },
+  )
 }
 
 export function getPageByDocumentId(documentId: string, locale: Locale) {
   validateLocale(locale)
   return strapi(
-    `pages/${documentId}?byDocumentId=true&locale=${normalizeLocale(locale)}&status=published`,
+    `pages/${sanitizeSlug(documentId)}?byDocumentId=true&locale=${normalizeLocale(locale)}&status=published`,
     { tags: [TAGS.PAGE] },
   )
 }
@@ -295,7 +298,7 @@ export function getPageByDocumentId(documentId: string, locale: Locale) {
 export function getCaseStudyByDocumentId(documentId: string, locale: Locale) {
   validateLocale(locale)
   return strapi(
-    `page-case-studies/${documentId}?byDocumentId=true&locale=${normalizeLocale(locale)}&status=published`,
+    `page-case-studies/${sanitizeSlug(documentId)}?byDocumentId=true&locale=${normalizeLocale(locale)}&status=published`,
     { tags: [TAGS.PAGE_CASE_STUDY] },
   )
 }
@@ -306,7 +309,7 @@ export function getPartnerAndProductsByDocumentId(
 ) {
   validateLocale(locale)
   return strapi(
-    `page-partner-and-products/${documentId}?byDocumentId=true&locale=${normalizeLocale(locale)}&status=published`,
+    `page-partner-and-products/${sanitizeSlug(documentId)}?byDocumentId=true&locale=${normalizeLocale(locale)}&status=published`,
     { tags: [TAGS.PAGE_PARTNER_AND_PRODUCT] },
   )
 }
@@ -317,7 +320,7 @@ export function getSolutionPageByDocumentId(
 ) {
   validateLocale(locale)
   return strapi(
-    `solutions-pages/${documentId}?byDocumentId=true&locale=${normalizeLocale(locale)}&status=published`,
+    `solutions-pages/${sanitizeSlug(documentId)}?byDocumentId=true&locale=${normalizeLocale(locale)}&status=published`,
     { tags: [TAGS.SOLUTIONS_PAGE] },
   )
 }
@@ -325,7 +328,7 @@ export function getSolutionPageByDocumentId(
 export function getNewsPageByDocumentId(documentId: string, locale: Locale) {
   validateLocale(locale)
   return strapi(
-    `news-pages/${documentId}?byDocumentId=true&locale=${normalizeLocale(locale)}&status=published`,
+    `news-pages/${sanitizeSlug(documentId)}?byDocumentId=true&locale=${normalizeLocale(locale)}&status=published`,
     { tags: [TAGS.NEWS_PAGE] },
   )
 }
@@ -333,7 +336,7 @@ export function getNewsPageByDocumentId(documentId: string, locale: Locale) {
 export function getBlogPageByDocumentId(documentId: string, locale: Locale) {
   validateLocale(locale)
   return strapi(
-    `blog-pages/${documentId}?byDocumentId=true&locale=${normalizeLocale(locale)}&status=published`,
+    `blog-pages/${sanitizeSlug(documentId)}?byDocumentId=true&locale=${normalizeLocale(locale)}&status=published`,
     { tags: [TAGS.BLOG_PAGE] },
   )
 }
@@ -341,7 +344,7 @@ export function getBlogPageByDocumentId(documentId: string, locale: Locale) {
 export function getEventPageByDocumentId(documentId: string, locale: Locale) {
   validateLocale(locale)
   return strapi(
-    `event-pages/${documentId}?byDocumentId=true&locale=${normalizeLocale(locale)}&status=published`,
+    `event-pages/${sanitizeSlug(documentId)}?byDocumentId=true&locale=${normalizeLocale(locale)}&status=published`,
     { tags: [TAGS.EVENT_PAGE] },
   )
 }
