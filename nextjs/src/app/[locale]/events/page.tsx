@@ -132,21 +132,21 @@ export default async function EventsOverviewPage(
         </Intro>
       )}
       {(cards.length > 0 || hasTagFilter(filter)) && (
-        <TagFilter locale={locale} filter={filter} dateRange />
-      )}
-      {(cards.length > 0 || hasTagFilter(filter)) && (
-        <Container
-          id="event-grid-example"
-          padding="both-padding"
-          background="neutral"
-        >
-          {cards.length === 0 && (
-            <p data-testid="no-results">{dictionary.filters.noResults}</p>
-          )}
-          <CardGroup maxWidth="none" testId="card-grid">
-            {cards.map(renderCard)}
-          </CardGroup>
-        </Container>
+        <>
+          <TagFilter locale={locale} filter={filter} dateRange />
+          <Container
+            id="event-grid-example"
+            padding="both-padding"
+            background="neutral"
+          >
+            {cards.length === 0 && (
+              <p data-testid="no-results">{dictionary.filters.noResults}</p>
+            )}
+            <CardGroup maxWidth="none" testId="card-grid">
+              {cards.map(renderCard)}
+            </CardGroup>
+          </Container>
+        </>
       )}
       {pastCards.length > 0 && (
         <Container
