@@ -6,6 +6,7 @@ import enAU from "@/dictionaries/en-au.json"
 import nl from "@/dictionaries/nl.json"
 import deCH from "@/dictionaries/de-ch.json"
 import deDE from "@/dictionaries/de-de.json"
+import ar from "@/dictionaries/ar.json"
 
 const dictionaries = {
   en,
@@ -13,6 +14,7 @@ const dictionaries = {
   "de-ch": deCH,
   "de-de": deDE,
   "en-au": enAU,
+  ar,
 } as const
 
 /**
