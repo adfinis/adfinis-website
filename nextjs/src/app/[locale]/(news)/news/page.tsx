@@ -46,10 +46,9 @@ export async function generateMetadata(props: {
   })
 }
 
-export default async function NewsOverviewPage(props: {
-  params: Promise<{ locale: string }>
-  searchParams?: Promise<{ [key: string]: string | string[] | undefined }>
-}) {
+export default async function NewsOverviewPage(
+  props: PageProps<"/[locale]/news">,
+) {
   const searchParams = await props.searchParams
   const params = (await props.params) as Awaited<typeof props.params> & {
     locale: Locale

@@ -48,6 +48,15 @@ describe("event card queries", () => {
     })
   })
 
+  test("upcoming: a date range bounds the start date", async () => {
+    await getEventPageCards("en", { from: "2027-02-01", to: "2027-02-28" })
+
+    expect(requestedParams()).toMatchObject({
+      "filters[date_event][$gte]": "2027-02-01",
+      "filters[date_event][$lte]": "2027-02-28",
+    })
+  })
+
   test("past: marked past or ended, newest 12 first", async () => {
     await getPastEventPageCards("en")
 
@@ -132,6 +141,23 @@ describe("tag queries", () => {
     })
   })
 
+  test("news: a date range matches publication_date, or publishedAt when it is empty", async () => {
+    await getNewsGrid("en", {
+      page: 1,
+      pageSize: 24,
+      filter: { from: "2026-01-01", to: "2026-01-31" },
+    })
+
+    expect(request(0).params).toMatchObject({
+      "filters[$or][0][$and][0][publication_date][$gte]": "2026-01-01",
+      "filters[$or][0][$and][1][publication_date][$lte]":
+        "2026-01-31T23:59:59.999Z",
+      "filters[$or][1][$and][0][publication_date][$null]": "true",
+      "filters[$or][1][$and][1][publishedAt][$gte]": "2026-01-01",
+      "filters[$or][1][$and][2][publishedAt][$lte]": "2026-01-31T23:59:59.999Z",
+    })
+  })
+
   test("unknown slugs and slugs of another group are dropped", async () => {
     await getEventPageCards("en", {
       partner: ["red-hat", "germany", "nope&filters[id][$gt]=0"],
@@ -155,5 +181,63 @@ describe("tag queries", () => {
       expect(Object.keys(params).join()).not.toContain("filters[tags]")
       expect(params["pagination[pageSize]"]).toBe("100")
     }
+  })
+
+  test("carousel: the newest few events and success stories", async () => {
+    await getEventPageCards("en", undefined, {
+      sort: "createdAt:desc",
+      pageSize: 5,
+    })
+    await getCaseStudiesGrid("en", undefined, { pageSize: 5 })
+
+    expect(request(0)).toMatchObject({
+      params: {
+        "filters[is_past_event][$eq]": "false",
+        sort: "createdAt:desc",
+        "pagination[pageSize]": "5",
+      },
+      cacheTags: ["event-page", "tag"],
+    })
+    expect(request(1)).toMatchObject({
+      params: { sort: "publication_date:desc", "pagination[pageSize]": "5" },
+      cacheTags: ["page-case-study", "tag"],
+    })
+  })
+
+  test("carousel: dated and undated items are asked for apart", async () => {
+    await getCaseStudiesGrid("en", undefined, { pageSize: 5, dated: true })
+    await getCaseStudiesGrid("en", undefined, { pageSize: 5, dated: false })
+    await getNewsGrid("en", { page: 1, pageSize: 5, dated: true })
+    await getNewsGrid("en", { page: 1, pageSize: 5, dated: false })
+
+    for (const index of [0, 2]) {
+      const { params } = request(index)
+      expect(params["filters[publication_date][$notNull]"]).toBe("true")
+      expect(params["filters[publication_date][$null]"]).toBeUndefined()
+    }
+    for (const index of [1, 3]) {
+      const { params } = request(index)
+      expect(params["filters[publication_date][$null]"]).toBe("true")
+      expect(params["filters[publication_date][$notNull]"]).toBeUndefined()
+    }
+    for (const index of [0, 1, 2, 3]) {
+      expect(request(index).params).toMatchObject({
+        "sort[0]": "publication_date:desc",
+        "sort[1]": "publishedAt:desc",
+        "pagination[pageSize]": "5",
+      })
+    }
+  })
+
+  test("overviews: undated items are not split off", async () => {
+    await getCaseStudiesGrid("en")
+    await getNewsGrid("en", { page: 1, pageSize: 24 })
+
+    for (const index of [0, 1]) {
+      expect(Object.keys(request(index).params).join()).not.toContain(
+        "filters[publication_date]",
+      )
+    }
+    expect(request(0).params.sort).toBe("publication_date:desc")
   })
 })

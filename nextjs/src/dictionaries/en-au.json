@@ -52,6 +52,24 @@
         "publishedAt": "Published on",
         "download": "Download"
     },
+    "cardLabels": {
+        "news": "News",
+        "event": "Event",
+        "caseStudy": "Success story"
+    },
+    "filters": {
+        "label": "Filter",
+        "partner": "Partner",
+        "location": "Region",
+        "solution": "Solution",
+        "apply": "Apply",
+        "reset": "Reset",
+        "close": "Close",
+        "dateRange": "Date range",
+        "from": "From",
+        "to": "To",
+        "noResults": "No items match this filter."
+    },
     "ui": {
         "localeSwitcherAriaLabel": "Switch language",
         "mobileHamburgerAriaLabel": "Open main menu",
