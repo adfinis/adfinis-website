@@ -1,10 +1,15 @@
 "use strict";
 
+const without = (populate, keys = []) =>
+  Object.fromEntries(
+    Object.entries(populate).filter(([key]) => !keys.includes(key)),
+  );
+
 module.exports = (config, { strapi }) => {
   return async (ctx, next) => {
     ctx.query = {
       ...ctx.query,
-      populate: {
+      populate: without({
         localizations: {
           populate: "*",
         },
@@ -200,7 +205,7 @@ module.exports = (config, { strapi }) => {
             },
           },
         },
-      },
+      }, config?.omit),
     };
 
     return next();
