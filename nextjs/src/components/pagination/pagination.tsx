@@ -3,8 +3,7 @@ import IconChevronLeft from "../icons/icon-chevron-left"
 import IconChevronRight from "../icons/icon-chevron-right"
 import { getDictionary } from "@/lib/get-dictionary.server"
 import { Locale } from "@/lib/locale"
-import { TagFilter } from "@/lib/strapi"
-import { mapTagFilterToHref } from "@/lib/tag-filter"
+import { mapTagFilterToHref, type TagFilter } from "@/lib/tag-filter"
 
 type PaginationProps = {
   page: number

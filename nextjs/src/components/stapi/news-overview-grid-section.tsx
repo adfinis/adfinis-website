@@ -1,4 +1,4 @@
-import { getNewsGrid, TagFilter as TagFilterValue } from "@/lib/strapi"
+import { getNewsGrid } from "@/lib/strapi"
 import { NEWS_SLUGS } from "@/lib/slugs"
 import CardGroup from "@/components/cards/card-group"
 import CardArticle from "@/components/cards/card-article"
@@ -6,7 +6,11 @@ import Container from "@/components/container"
 import { getLocaleDateFormatted, Locale } from "@/lib/locale"
 import Pagination from "../pagination/pagination"
 import TagFilter from "@/components/tag-filter"
-import { mapTagsToCardLabels, hasTagFilter } from "@/lib/tag-filter"
+import {
+  mapTagsToCardLabels,
+  hasTagFilter,
+  type TagFilter as TagFilterValue,
+} from "@/lib/tag-filter"
 import { getDictionary } from "@/lib/get-dictionary.server"
 
 export default async function NewsOverviewGridSection({
