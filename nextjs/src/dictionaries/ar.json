@@ -52,12 +52,19 @@
         "publishedAt": "نُشر في",
         "download": "تنزيل"
     },
+    "cardLabels": {
+        "news": "أخبار",
+        "event": "فعالية",
+        "caseStudy": "قصة نجاح"
+    },
     "filters": {
         "label": "تصفية",
         "partner": "الشريك",
-        "location": "الموقع",
+        "location": "المنطقة",
         "solution": "الحل",
-        "reset": "إعادة ضبط عوامل التصفية",
+        "apply": "تطبيق",
+        "reset": "إعادة ضبط",
+        "close": "إغلاق",
         "noResults": "لا توجد عناصر تطابق عامل التصفية هذا."
     },
     "ui": {
