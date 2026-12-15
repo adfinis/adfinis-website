@@ -51,12 +51,22 @@
         "of": "of",
         "publishedAt": "Published on"
     },
+    "cardLabels": {
+        "news": "News",
+        "event": "Event",
+        "caseStudy": "Success story"
+    },
     "filters": {
         "label": "Filter",
         "partner": "Partner",
-        "location": "Location",
+        "location": "Region",
         "solution": "Solution",
-        "reset": "Reset filters",
+        "apply": "Apply",
+        "reset": "Reset",
+        "close": "Close",
+        "dateRange": "Date range",
+        "from": "From",
+        "to": "To",
         "noResults": "No items match this filter."
     },
     "ui": {

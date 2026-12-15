@@ -1,4 +1,20 @@
-import { TAG_GROUPS, type Tag, type TagFilter } from "@/lib/strapi"
+export const TAG_GROUPS = ["partner", "location", "solution"] as const
+
+export type TagGroup = (typeof TAG_GROUPS)[number]
+
+export type Tag = { name: string; slug: string; group: TagGroup }
+
+export type TagFilter = Partial<Record<TagGroup, string[]>> & {
+  from?: string
+  to?: string
+}
+
+function isDate(value: string) {
+  return (
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    new Date(value).toJSON()?.slice(0, 10) === value
+  )
+}
 
 export function parseTagFilter(
   searchParams: Awaited<PageProps<"/[locale]/news">["searchParams"]> = {},
@@ -13,24 +29,36 @@ export function parseTagFilter(
       filter[group] = [...new Set(slugs)]
     }
   }
+  for (const bound of ["from", "to"] as const) {
+    const value = searchParams[bound]
+    if (typeof value === "string" && isDate(value)) {
+      filter[bound] = value
+    }
+  }
   return filter
 }
 
 export function hasTagFilter(filter: TagFilter = {}) {
-  return TAG_GROUPS.some((group) => filter[group]?.length)
+  return Boolean(
+    TAG_GROUPS.some((group) => filter[group]?.length) ||
+    filter.from ||
+    filter.to,
+  )
 }
 
-export function toggleTag(
-  filter: TagFilter,
-  { group, slug }: Pick<Tag, "group" | "slug">,
-): TagFilter {
-  const slugs = filter[group] ?? []
-  return {
-    ...filter,
-    [group]: slugs.includes(slug)
-      ? slugs.filter((item) => item !== slug)
-      : [...slugs, slug],
-  }
+export function mapTagsToCardLabels(
+  kind: { text: string; href: string },
+  tags: Tag[] = [],
+) {
+  return [
+    kind,
+    ...tags
+      .filter(({ group }) => group === "partner")
+      .map(({ name, slug }) => ({
+        text: name,
+        href: kind.href + mapTagFilterToHref({ partner: [slug] }),
+      })),
+  ]
 }
 
 export function mapTagFilterToHref(filter: TagFilter = {}, page?: number) {
@@ -39,6 +67,12 @@ export function mapTagFilterToHref(filter: TagFilter = {}, page?: number) {
       ? [`${group}=${filter[group].map(encodeURIComponent).join(",")}`]
       : [],
   )
+  if (filter.from) {
+    params.push(`from=${filter.from}`)
+  }
+  if (filter.to) {
+    params.push(`to=${filter.to}`)
+  }
   if (page) {
     params.push(`page=${page}`)
   }

@@ -20,7 +20,11 @@ import { buildMetadata } from "@/lib/metadata"
 import { getDictionary } from "@/lib/get-dictionary.server"
 import Title from "@/components/title"
 import TagFilter from "@/components/tag-filter"
-import { hasTagFilter, parseTagFilter } from "@/lib/tag-filter"
+import {
+  mapTagsToCardLabels,
+  hasTagFilter,
+  parseTagFilter,
+} from "@/lib/tag-filter"
 
 export async function generateMetadata(props: {
   params: Promise<{
@@ -92,6 +96,11 @@ export default async function EventsOverviewPage(
     getDictionary(locale),
   ])
 
+  const overview = {
+    text: dictionary.cardLabels.event,
+    href: `/${locale.toLocaleLowerCase()}/events`,
+  }
+
   function renderCard(event: any) {
     return (
       <CardArticle
@@ -105,7 +114,8 @@ export default async function EventsOverviewPage(
         })}
         imageUrl={event.hero?.background_image.url}
         logoUrl={event.card_image?.url}
-        href={`/${locale.toLocaleLowerCase()}/events/${event.slug}`}
+        categories={mapTagsToCardLabels(overview, event.tags)}
+        href={`${overview.href}/${event.slug}`}
       />
     )
   }
@@ -122,18 +132,29 @@ export default async function EventsOverviewPage(
         </Intro>
       )}
       {(cards.length > 0 || hasTagFilter(filter)) && (
+        <TagFilter locale={locale} filter={filter} dateRange />
+      )}
+      {(cards.length > 0 || hasTagFilter(filter)) && (
         <Container
           id="event-grid-example"
           padding="both-padding"
           background="neutral"
         >
-          <TagFilter locale={locale} filter={filter} />
-          {cards.length === 0 && <p>{dictionary.filters.noResults}</p>}
-          <CardGroup maxWidth="none">{cards.map(renderCard)}</CardGroup>
+          {cards.length === 0 && (
+            <p data-testid="no-results">{dictionary.filters.noResults}</p>
+          )}
+          <CardGroup maxWidth="none" testId="card-grid">
+            {cards.map(renderCard)}
+          </CardGroup>
         </Container>
       )}
       {pastCards.length > 0 && (
-        <Container id="past-events" padding="both-padding" background="white">
+        <Container
+          id="past-events"
+          testId="past-events"
+          padding="both-padding"
+          background="white"
+        >
           <Title className="mb-12">{dictionary.pages.events.pastEvents}</Title>
           <CardGroup maxWidth="none">{pastCards.map(renderCard)}</CardGroup>
         </Container>
