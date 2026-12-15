@@ -52,6 +52,14 @@
         "publishedAt": "نُشر في",
         "download": "تنزيل"
     },
+    "filters": {
+        "label": "تصفية",
+        "partner": "الشريك",
+        "location": "الموقع",
+        "solution": "الحل",
+        "reset": "إعادة ضبط عوامل التصفية",
+        "noResults": "لا توجد عناصر تطابق عامل التصفية هذا."
+    },
     "ui": {
         "localeSwitcherAriaLabel": "تغيير اللغة",
         "mobileHamburgerAriaLabel": "فتح القائمة الرئيسية",
