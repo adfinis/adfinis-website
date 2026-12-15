@@ -10,14 +10,14 @@ import Footer from "@/components/stapi/footer"
 import { CASE_STUDIES_SLUGS } from "@/lib/slugs"
 import CaseStudiesOverviewGridSection from "@/components/stapi/case-studies-overview-grid-section"
 import { Locale } from "@/lib/locale"
-import { parseTagFilter } from "@/lib/tag-filter"
+import { parseTagFilter, type SearchParams } from "@/lib/tag-filter"
 
 export default async function CaseStudiesOverviewPage({
   activeLocale,
   searchParams,
 }: {
   activeLocale: LinkedLocale
-  searchParams?: Awaited<PageProps<"/[locale]/case-studies">["searchParams"]>
+  searchParams?: SearchParams
 }) {
   const data = await getCaseStudiesOverview(activeLocale.locale)
   const locales = data.localizations.map((item: { locale: Locale }) => {

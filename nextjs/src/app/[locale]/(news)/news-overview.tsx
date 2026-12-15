@@ -10,14 +10,14 @@ import { renderSections } from "@/components/dynamic-zone/render-sections"
 import Footer from "@/components/stapi/footer"
 import NewsOverviewGridSection from "@/components/stapi/news-overview-grid-section"
 import { Locale } from "@/lib/locale"
-import { parseTagFilter } from "@/lib/tag-filter"
+import { parseTagFilter, type SearchParams } from "@/lib/tag-filter"
 
 export default async function NewsOverview({
   activeLocale,
   searchParams,
 }: {
   activeLocale: LinkedLocale
-  searchParams?: Awaited<PageProps<"/[locale]/news">["searchParams"]>
+  searchParams?: SearchParams
 }) {
   const data = await getNewsOverview(activeLocale.locale)
   const locales = data.localizations.map((item: { locale: Locale }) => {

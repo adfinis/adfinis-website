@@ -9,6 +9,8 @@ export type TagFilter = Partial<Record<TagGroup, string[]>> & {
   to?: string
 }
 
+export type SearchParams = Record<string, string | string[] | undefined>
+
 function isDate(value: string) {
   return (
     /^\d{4}-\d{2}-\d{2}$/.test(value) &&
@@ -16,9 +18,7 @@ function isDate(value: string) {
   )
 }
 
-export function parseTagFilter(
-  searchParams: Awaited<PageProps<"/[locale]/news">["searchParams"]> = {},
-): TagFilter {
+export function parseTagFilter(searchParams: SearchParams = {}): TagFilter {
   const filter: TagFilter = {}
   for (const group of TAG_GROUPS) {
     const slugs = [searchParams[group]]
