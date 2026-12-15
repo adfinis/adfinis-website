@@ -6,7 +6,7 @@ vi.mock("next/headers", () => ({
 }))
 vi.mock("next/navigation", () => ({ notFound: vi.fn() }))
 
-import type { Tag } from "@/lib/strapi"
+import type { Tag } from "@/lib/tag-filter"
 import FilteredCarousel from "./filtered-carousel"
 
 type Item = {

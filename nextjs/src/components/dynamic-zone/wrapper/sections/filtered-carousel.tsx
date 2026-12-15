@@ -12,14 +12,12 @@ import {
 } from "@/lib/locale"
 import { CASE_STUDIES_SLUGS, NEWS_SLUGS } from "@/lib/slugs"
 import { getDictionary } from "@/lib/get-dictionary.server"
-import { mapTagsToCardLabels } from "@/lib/tag-filter"
+import { mapTagsToCardLabels, type Tag, type TagFilter } from "@/lib/tag-filter"
 import {
   getCaseStudiesGrid,
   getEventPageCards,
   getNewsGrid,
   getTags,
-  type Tag,
-  type TagFilter,
 } from "@/lib/strapi"
 
 type Props = {

@@ -2,12 +2,7 @@ import { draftMode } from "next/headers"
 import { notFound } from "next/navigation"
 import { Locale, locales } from "@/lib/locale"
 import { today } from "@/lib/event"
-import {
-  TAG_GROUPS,
-  type Tag,
-  type TagFilter,
-  type TagGroup,
-} from "@/lib/tag-filter"
+import { TAG_GROUPS, type Tag, type TagFilter } from "@/lib/tag-filter"
 const STRAPI = process.env.STRAPI_API || ""
 const STRAPI_TOKEN = process.env.STRAPI_API_TOKEN || ""
 
@@ -63,9 +58,6 @@ function sanitizeSlug(input: string) {
   if (!slug) return notFound()
   return slug
 }
-
-export { TAG_GROUPS }
-export type { Tag, TagFilter, TagGroup }
 
 /**
  * Answers with no tags when Strapi refuses or lacks the endpoint, so the

@@ -2,9 +2,13 @@ import CardGroup from "@/components/cards/card-group"
 import CardArticle from "@/components/cards/card-article"
 import Container from "@/components/container"
 import { CASE_STUDIES_SLUGS } from "@/lib/slugs"
-import { getCaseStudiesGrid, TagFilter as TagFilterValue } from "@/lib/strapi"
+import { getCaseStudiesGrid } from "@/lib/strapi"
 import TagFilter from "@/components/tag-filter"
-import { mapTagsToCardLabels, hasTagFilter } from "@/lib/tag-filter"
+import {
+  mapTagsToCardLabels,
+  hasTagFilter,
+  type TagFilter as TagFilterValue,
+} from "@/lib/tag-filter"
 import { getDictionary } from "@/lib/get-dictionary.server"
 import { Locale } from "@/lib/locale"
 
