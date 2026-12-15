@@ -178,4 +178,28 @@ describe("proxy basic auth", () => {
     const response = await proxy(requestWithAuth("adfinis:s3:cret"))
     expect(response.status).not.toBe(401)
   })
+
+  test("lets the revalidate route through without a login", async () => {
+    enableBasicAuth()
+    const response = await proxy(request("/api/revalidate"))
+
+    expect(response.status).not.toBe(401)
+    expect(response.headers.get("WWW-Authenticate")).toBeNull()
+  })
+
+  test("still challenges another api route", async () => {
+    enableBasicAuth()
+    const response = await proxy(request("/api/altcha/challenge"))
+
+    expect(response.status).toBe(401)
+    expect(response.headers.get("WWW-Authenticate")).toContain("Basic")
+  })
+
+  test("still challenges a path that only starts with the revalidate route", async () => {
+    enableBasicAuth()
+    const response = await proxy(request("/api/revalidate-other"))
+
+    expect(response.status).toBe(401)
+    expect(response.headers.get("WWW-Authenticate")).toContain("Basic")
+  })
 })
