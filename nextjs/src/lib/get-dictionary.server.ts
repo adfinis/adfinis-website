@@ -6,6 +6,7 @@ const dictionaries = {
   nl: () => import("@/dictionaries/nl.json").then((m) => m.default),
   "de-ch": () => import("@/dictionaries/de-ch.json").then((m) => m.default),
   "de-de": () => import("@/dictionaries/de-de.json").then((m) => m.default),
+  ar: () => import("@/dictionaries/ar.json").then((m) => m.default),
 }
 
 export const getDictionary = async (locale: Locale) => {

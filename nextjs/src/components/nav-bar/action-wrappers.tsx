@@ -74,11 +74,11 @@ export default function ActionWrappers() {
               of the Popover and break Escape dismissal. Below 432px (24rem card
               + margins) the card cannot reach its max width, so it is fixed and
               centered with equal screen margins; from there up it anchors flush
-              right to the selector button. */}
+              to the selector button's inline end (right in LTR, left in RTL). */}
           <PopoverPanel
             transition
             data-scheme="dark"
-            className="fixed inset-x-4 top-20 mx-auto max-w-sm z-50 origin-top rounded-lg bg-biscay p-6 text-neutral transition duration-100 ease-out focus:outline-hidden data-closed:scale-95 data-closed:opacity-0 min-[432px]:absolute min-[432px]:inset-x-auto min-[432px]:mx-0 min-[432px]:max-w-none min-[432px]:top-full min-[432px]:right-0 min-[432px]:mt-2 min-[432px]:w-96 min-[432px]:origin-top-right"
+            className="fixed inset-x-4 top-20 mx-auto max-w-sm z-50 origin-top rounded-lg bg-biscay p-6 text-neutral transition duration-100 ease-out focus:outline-hidden data-closed:scale-95 data-closed:opacity-0 min-[432px]:absolute min-[432px]:inset-x-auto min-[432px]:mx-0 min-[432px]:max-w-none min-[432px]:top-full min-[432px]:end-0 min-[432px]:mt-2 min-[432px]:w-96 min-[432px]:origin-top-right min-[432px]:rtl:origin-top-left"
           >
             {({ close }) => (
               <div className="grid gap-4">
@@ -104,7 +104,7 @@ export default function ActionWrappers() {
                       onChange={(event) =>
                         setSelectedLocale(event.target.value as Locale)
                       }
-                      className="w-full appearance-none rounded-sm border border-neutral/30 bg-sapphire/40 py-2.5 pl-4 pr-10 text-14 text-neutral focus:border-neutral focus:outline-hidden"
+                      className="w-full appearance-none rounded-sm border border-neutral/30 bg-sapphire/40 py-2.5 ps-4 pe-10 text-14 text-neutral focus:border-neutral focus:outline-hidden"
                     >
                       {linkedLocales.map((link) => (
                         <option
@@ -116,7 +116,7 @@ export default function ActionWrappers() {
                         </option>
                       ))}
                     </select>
-                    <IconChevronDown className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2" />
+                    <IconChevronDown className="pointer-events-none absolute end-4 top-1/2 -translate-y-1/2" />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
