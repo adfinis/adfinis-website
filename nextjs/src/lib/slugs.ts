@@ -6,6 +6,7 @@ export const PARTNER_PRODUCTS_SLUGS: Record<Locale, string> = {
   "en-au": "partners-and-products",
   "de-ch": "partner-und-produkte",
   "de-de": "partner-und-produkte",
+  ar: "partners-and-products",
 } as const
 
 export const CASE_STUDIES_SLUGS: Record<Locale, string> = {
@@ -14,6 +15,7 @@ export const CASE_STUDIES_SLUGS: Record<Locale, string> = {
   "en-au": "case-studies",
   "de-ch": "referenzen",
   "de-de": "referenzen",
+  ar: "case-studies",
 } as const
 
 export const SOLUTIONS_SLUGS: Record<Locale, string> = {
@@ -22,6 +24,7 @@ export const SOLUTIONS_SLUGS: Record<Locale, string> = {
   "en-au": "solutions",
   "de-ch": "loesungen",
   "de-de": "loesungen",
+  ar: "solutions",
 } as const
 
 export const NEWS_SLUGS: { [key: string]: string } = {
@@ -30,6 +33,7 @@ export const NEWS_SLUGS: { [key: string]: string } = {
   "en-au": "news",
   "de-ch": "news",
   "de-de": "news",
+  ar: "news",
 }
 
 export const BLOG_SLUGS: { [key: string]: string } = {
@@ -38,4 +42,5 @@ export const BLOG_SLUGS: { [key: string]: string } = {
   "en-au": "blogs",
   "de-ch": "blogs",
   "de-de": "blogs",
+  ar: "blogs",
 }

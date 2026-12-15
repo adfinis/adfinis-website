@@ -54,6 +54,7 @@ export function renderSections(section: any, index: number, locale?: string) {
         <ContentHighlightSection
           key={`sections.content-highlight-section_${index}`}
           section={section}
+          locale={locale as Locale}
         />
       )
     case "sections.gated-content":
