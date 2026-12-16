@@ -8,6 +8,13 @@ const CASE_STUDY = 'api::page-case-study.page-case-study';
 
 let apiToken;
 
+/**
+ * setupStrapi creates a new SQLite database when this file starts,
+ * so the tests use a real, running Strapi.
+ * The tests in this file further below will
+ * add typical website content to the database.
+ * Each page should use a unique slug.
+ */
 beforeAll(async () => {
   ({ apiToken } = await setupStrapi());
 });
@@ -141,6 +148,11 @@ describe('case study', () => {
 });
 
 describe('preview address', () => {
+  /**
+   * The source is src/utils/build-preview-url.ts. Jest cannot load
+   * TypeScript here, so this loads the JavaScript copy that Strapi
+   * builds into dist when the tests start.
+   */
   const previewUrl = (uid, documentId) =>
     require('../dist/src/utils/build-preview-url').buildPreviewUrl(strapi, uid, documentId, 'en');
 
