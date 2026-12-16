@@ -16,6 +16,7 @@
         "acceptPrivacyPolicy": "أوافق على سياسة الخصوصية الخاصة بـ Adfinis",
         "agreeToReceiveMail": "أوافق على تلقي مراسلات أخرى من Adfinis وشركائها",
         "submitSuccessful": "شكرًا لك! تم إرسال ردّك بنجاح.",
+        "submitFailed": "حدث خطأ. يُرجى الاتصال بنا هاتفيًا.",
         "submitAnotherPrompt": "هل تحتاج إلى إرسال نموذج آخر؟",
         "submitAnotherLink": "انقر هنا لإرسال نموذج جديد."
     },
@@ -51,6 +52,24 @@
         "of": "من",
         "publishedAt": "نُشر في",
         "download": "تنزيل"
+    },
+    "cardLabels": {
+        "news": "أخبار",
+        "event": "فعالية",
+        "caseStudy": "قصة نجاح"
+    },
+    "filters": {
+        "label": "تصفية",
+        "partner": "الشريك",
+        "location": "المنطقة",
+        "solution": "الحل",
+        "apply": "تطبيق",
+        "reset": "إعادة ضبط",
+        "close": "إغلاق",
+        "dateRange": "النطاق الزمني",
+        "from": "من",
+        "to": "إلى",
+        "noResults": "لا توجد عناصر تطابق عامل التصفية هذا."
     },
     "ui": {
         "localeSwitcherAriaLabel": "تغيير اللغة",

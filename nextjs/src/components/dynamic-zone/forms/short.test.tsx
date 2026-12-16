@@ -15,6 +15,7 @@ vi.mock("@/app/actions", () => ({
   saveSimpleForm: vi.fn(async () => ({ success: true })),
 }))
 
+import { saveSimpleForm } from "@/app/actions"
 import Short from "./short"
 
 const dictionary = en as unknown as Dictionary
@@ -51,4 +52,23 @@ test("submit-another link restores the form and hides the confirmation", async (
   // Form is back, confirmation is gone.
   expect(screen.getByRole("button", { name: "Send" })).toBeDefined()
   expect(screen.queryByText(dictionary.forms.submitSuccessful)).toBeNull()
+})
+
+test("shows the failure message and keeps the form after a failed submit", async () => {
+  vi.mocked(saveSimpleForm).mockResolvedValueOnce({
+    success: false,
+    formError: dictionary.forms.submitFailed,
+  })
+  render(<Short locale="en" submitLabel="Send" dictionary={dictionary} />)
+
+  expect(screen.queryByTestId("form-error")).toBeNull()
+
+  fireEvent.click(screen.getByRole("button", { name: "Send" }))
+
+  await waitFor(() => {
+    expect(screen.getByTestId("form-error").textContent).toBe(
+      dictionary.forms.submitFailed,
+    )
+  })
+  expect(screen.getByRole("button", { name: "Send" })).toBeDefined()
 })

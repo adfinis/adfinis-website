@@ -6,6 +6,7 @@ import Input from "@/components/form-fields/input"
 import Email from "@/components/form-fields/email"
 import Checkbox from "@/components/form-fields/checkbox"
 import Altcha from "@/components/form-fields/altcha"
+import FormError from "@/components/form/form-error"
 import Button from "@/components/button"
 import { saveRaffleForm } from "@/app/actions"
 import { useRestoreFormValues } from "@/components/form/use-restore-form-values"
@@ -92,6 +93,7 @@ export default function Raffle({ submitLabel, dictionary, locale }: Props) {
             defaultChecked={state?.values?.agree_to_receive_mail}
           />
           <Altcha errorMessage={state?.errors?.altcha ?? []} />
+          <FormError message={state?.formError} />
           <div className="w-full text-center">
             <Button variant={"cta"} name={"submit"} type="submit">
               {submitLabel}

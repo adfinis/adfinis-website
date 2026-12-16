@@ -107,19 +107,25 @@ describe("runFormAction", () => {
     expect(JSON.parse(init?.body as string).data.from_url).toBe("/en/contact")
   })
 
-  test("returns values without errors when formspark throws", async () => {
+  test("returns values and a failure message when formspark throws", async () => {
     mockFormsparkSubmit.mockRejectedValue(new Error("network"))
     const result = await runFormAction(STANDARD, "en", validStandardFormData())
     expect(result.success).toBe(false)
     expect(result.errors).toBeUndefined()
+    expect(result.formError).toBe(
+      "Something went wrong. Please contact us by phone.",
+    )
     expect(result.values?.firstName).toBe("John")
   })
 
-  test("returns values without errors when strapi throws", async () => {
+  test("returns values and a failure message when strapi throws", async () => {
     mockStrapiFetch.mockRejectedValue(new Error("strapi down"))
     const result = await runFormAction(STANDARD, "en", validStandardFormData())
     expect(result.success).toBe(false)
     expect(result.errors).toBeUndefined()
+    expect(result.formError).toBe(
+      "Something went wrong. Please contact us by phone.",
+    )
     expect(result.values?.firstName).toBe("John")
   })
 

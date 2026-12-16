@@ -3,21 +3,8 @@
  */
 
 import { factories } from '@strapi/strapi'
+import { findOneBySlugOrDocumentId } from '../../../utils/find-one-by-slug'
 
-export default factories.createCoreController('api::page-case-study.page-case-study', ({ strapi }) => ({
-  async findOne(ctx) {
-    const { id: param } = ctx.params;
-    const { byDocumentId, ...query } = ctx.query;
-
-    const filters = byDocumentId === 'true' ? { documentId: param } : { slug: param };
-
-    const entity = await strapi.documents('api::page-case-study.page-case-study').findFirst({
-      filters,
-      ...query,
-    });
-
-    const sanitizedEntity = await this.sanitizeOutput(entity, ctx);
-
-    return this.transformResponse(sanitizedEntity);
-  }
-}));
+export default factories.createCoreController('api::page-case-study.page-case-study', {
+  findOne: findOneBySlugOrDocumentId('api::page-case-study.page-case-study'),
+});

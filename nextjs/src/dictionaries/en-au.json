@@ -16,6 +16,7 @@
         "acceptPrivacyPolicy": "I accept the privacy policy of Adfinis",
         "agreeToReceiveMail": "I agree to receive other communications from Adfinis and its partners",
         "submitSuccessful": "Thank you! Your response has been submitted.",
+        "submitFailed": "Something went wrong. Please contact us by phone.",
         "submitAnotherPrompt": "Need to submit another?",
         "submitAnotherLink": "Click here to start a new form."
     },
@@ -51,6 +52,24 @@
         "of": "of",
         "publishedAt": "Published on",
         "download": "Download"
+    },
+    "cardLabels": {
+        "news": "News",
+        "event": "Event",
+        "caseStudy": "Success story"
+    },
+    "filters": {
+        "label": "Filter",
+        "partner": "Partner",
+        "location": "Region",
+        "solution": "Solution",
+        "apply": "Apply",
+        "reset": "Reset",
+        "close": "Close",
+        "dateRange": "Date range",
+        "from": "From",
+        "to": "To",
+        "noResults": "No items match this filter."
     },
     "ui": {
         "localeSwitcherAriaLabel": "Switch language",

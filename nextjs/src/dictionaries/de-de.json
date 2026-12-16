@@ -16,6 +16,7 @@
         "acceptPrivacyPolicy": "Ich akzeptiere die Datenschutzbestimmungen von Adfinis.",
         "agreeToReceiveMail": "Ich bin damit einverstanden, weitere Mitteilungen von Adfinis und seinen Partnern zu erhalten.",
         "submitSuccessful": "Danke, Ihre Angaben wurden erfolgreich übermittelt",
+        "submitFailed": "Etwas ist schiefgelaufen. Bitte kontaktieren Sie uns telefonisch.",
         "submitAnotherPrompt": "Möchten Sie ein weiteres Formular senden?",
         "submitAnotherLink": "Hier klicken für ein neues Formular."
     },
@@ -51,6 +52,24 @@
         "of": "von",
         "publishedAt": "Veröffentlicht am",
         "download": "Download"
+    },
+    "cardLabels": {
+        "news": "News",
+        "event": "Event",
+        "caseStudy": "Referenz"
+    },
+    "filters": {
+        "label": "Filter",
+        "partner": "Partner",
+        "location": "Region",
+        "solution": "Lösung",
+        "apply": "Anwenden",
+        "reset": "Zurücksetzen",
+        "close": "Schließen",
+        "dateRange": "Zeitraum",
+        "from": "Von",
+        "to": "Bis",
+        "noResults": "Keine Einträge für diesen Filter."
     },
     "ui": {
         "localeSwitcherAriaLabel": "Sprache wechseln",

@@ -16,6 +16,7 @@
         "acceptPrivacyPolicy": "Ik accepteer het privacybeleid van Adfinis",
         "agreeToReceiveMail": "Ik ga akkoord met het ontvangen van verdere berichten van Adfinis en haar partners.",
         "submitSuccessful": "Uw formuliergegevens zijn succesvol verstuurd.",
+        "submitFailed": "Er ging iets mis. Neem telefonisch contact met ons op.",
         "submitAnotherPrompt": "Nog een formulier versturen?",
         "submitAnotherLink": "Klik hier om een nieuw formulier te openen."
     },
@@ -51,6 +52,24 @@
         "of": "van",
         "publishedAt": "Gepubliceerd op",
         "download": "Download"
+    },
+    "cardLabels": {
+        "news": "Nieuws",
+        "event": "Event",
+        "caseStudy": "Casestudy"
+    },
+    "filters": {
+        "label": "Filter",
+        "partner": "Partner",
+        "location": "Regio",
+        "solution": "Oplossing",
+        "apply": "Toepassen",
+        "reset": "Wissen",
+        "close": "Sluiten",
+        "dateRange": "Periode",
+        "from": "Van",
+        "to": "Tot",
+        "noResults": "Geen resultaten voor dit filter."
     },
     "ui": {
         "localeSwitcherAriaLabel": "Selecteer taal",

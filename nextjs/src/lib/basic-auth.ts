@@ -9,6 +9,10 @@ export function basicAuthChallenge(request: NextRequest) {
     return null
   }
 
+  if (request.nextUrl.pathname === "/api/revalidate") {
+    return null
+  }
+
   const header = request.headers.get("authorization")
 
   if (header?.startsWith("Basic ")) {
