@@ -16,6 +16,7 @@
         "acceptPrivacyPolicy": "Ich bin einverstanden mit der Datenschutzerklärung von Adfinis.",
         "agreeToReceiveMail": "Ich bin damit einverstanden, weitere Mitteilungen von Adfinis und seinen Partnern zu erhalten.",
         "submitSuccessful": "Danke, Ihre Eingabe wurde erfolgreich übermittelt",
+        "submitFailed": "Etwas ist schiefgelaufen. Bitte kontaktieren Sie uns telefonisch.",
         "submitAnotherPrompt": "Möchten Sie ein weiteres Formular senden?",
         "submitAnotherLink": "Hier klicken für ein neues Formular."
     },

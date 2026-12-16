@@ -138,11 +138,14 @@ describe("saveSimpleForm", () => {
     expect(result.values?.privacy_policy).toBe(true)
   })
 
-  test("backend failure returns values without errors", async () => {
+  test("backend failure returns values and a failure message", async () => {
     mockStrapiFetch.mockRejectedValue(new Error("strapi down"))
     const result = await saveSimpleForm({ success: false }, base())
     expect(result.success).toBe(false)
     expect(result.errors).toBeUndefined()
+    expect(result.formError).toBe(
+      "Something went wrong. Please contact us by phone.",
+    )
     expect(result.values?.email).toBe("john@example.com")
   })
 })

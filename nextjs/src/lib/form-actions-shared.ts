@@ -79,6 +79,7 @@ export type FormValues = {
 export type FormState = {
   success: boolean
   errors?: Partial<Record<FieldKey | "altcha", string[]>>
+  formError?: string
   values?: FormValues
   conversionId?: string
 }
@@ -179,7 +180,11 @@ export async function runFormAction(
     }
     return { success: true, conversionId }
   } catch {
-    return { success: false, values }
+    return {
+      success: false,
+      formError: dictionary.forms.submitFailed,
+      values,
+    }
   }
 }
 
