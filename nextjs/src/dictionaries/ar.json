@@ -16,6 +16,7 @@
         "acceptPrivacyPolicy": "أوافق على سياسة الخصوصية الخاصة بـ Adfinis",
         "agreeToReceiveMail": "أوافق على تلقي مراسلات أخرى من Adfinis وشركائها",
         "submitSuccessful": "شكرًا لك! تم إرسال ردّك بنجاح.",
+        "submitFailed": "حدث خطأ. يُرجى الاتصال بنا هاتفيًا.",
         "submitAnotherPrompt": "هل تحتاج إلى إرسال نموذج آخر؟",
         "submitAnotherLink": "انقر هنا لإرسال نموذج جديد."
     },
