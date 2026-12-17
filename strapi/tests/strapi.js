@@ -23,6 +23,14 @@ const { seed } = require('./seed');
 
 jest.setTimeout(30000);
 
+/**
+ * Since 5.66 Strapi will not start when a schema.json lists a
+ * component in a dynamic zone and that component was deleted.
+ * These tests start a real Strapi instance.
+ * As a safeguard, they fail when that happens. The pull request
+ * check then turns red before the change is merged. This keeps a
+ * Strapi that cannot start away from production.
+ */
 async function setupStrapi() {
   fs.rmSync(databaseFile, { force: true });
   const app = await createStrapi(await compileStrapi()).load();
