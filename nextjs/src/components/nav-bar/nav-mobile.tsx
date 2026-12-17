@@ -64,8 +64,8 @@ const NavMobile: React.FC<NavMobileProps> = ({
 
   return (
     navbarVisible && (
-      <div className="fixed top-4 left-0 w-topbar bg-sapphire z-50 shadow-2">
-        <div className="container mr-0">
+      <div className="fixed top-4 start-0 w-topbar bg-sapphire z-50 shadow-2">
+        <div className="container me-0">
           <div className="lg:hidden relative" ref={ref}>
             <nav className="grid grid-cols-3 justify-between h-20 px-4 ">
               <span className="relative">
@@ -74,7 +74,7 @@ const NavMobile: React.FC<NavMobileProps> = ({
                     aria-label={dictionary.ui.mobileHamburgerAriaLabel}
                     onClick={() => setIsOpen(!isOpen)}
                     className={clsx([
-                      "absolute inset-0",
+                      "absolute inset-0 rtl:[&_.hamburger-react]:-scale-x-100",
                       {
                         "hamburger--open": isOpen,
                         "hamburger--closed": !isOpen,
@@ -102,9 +102,9 @@ const NavMobile: React.FC<NavMobileProps> = ({
                 >
                   <button
                     onClick={() => setExpand(undefined)}
-                    className="w-8 pl-3 absolute inset-0"
+                    className="w-8 ps-3 absolute inset-0"
                   >
-                    <IconChevronLeft className="text-white size-5" />
+                    <IconChevronLeft className="text-white size-5 rtl:-scale-x-100" />
                   </button>
                 </Transition>
               </span>

@@ -65,7 +65,7 @@ const NavDesktop: React.FC<NavDesktopProps> = ({
   return (
     <div
       className={clsx([
-        "fixed top-0 transform transition-all duration-300 left-0 z-50 w-topbar",
+        "fixed top-0 transform transition-all duration-300 start-0 z-50 w-topbar",
         {
           "translate-y-8": scrollDir === "up" || scrollPosition.top < 10,
           "translate-y-0": scrollDir === "down",
@@ -74,8 +74,8 @@ const NavDesktop: React.FC<NavDesktopProps> = ({
       onMouseLeave={handleMouseMenuLeave}
     >
       <div className="bg-sapphire shadow-2">
-        <div className="container mr-0">
-          <div className="hidden lg:grid pr-[50px]">
+        <div className="container me-0">
+          <div className="hidden lg:grid pe-[50px]">
             <section
               onMouseEnter={handleMouseEnter}
               className={clsx([
@@ -112,7 +112,7 @@ const NavDesktop: React.FC<NavDesktopProps> = ({
                   ))}
                   {cta && (
                     <LinkButton
-                      className="ml-auto"
+                      className="ms-auto"
                       href={cta.href}
                       variant={cta.variant}
                       size={cta.size}
