@@ -22,7 +22,9 @@ const NavMobileItem: React.FC<{
         className="flex justify-between items-center w-full h-12 text-neutral text-20 cursor-pointer"
       >
         {item.title}
-        <IconChevronRight className={clsx([" h-2.5 w-auto"])} />
+        <IconChevronRight
+          className={clsx([" h-2.5 w-auto rtl:-scale-x-100"])}
+        />
       </Link>
     )
   }
@@ -34,7 +36,7 @@ const NavMobileItem: React.FC<{
           {item.title}
           <IconChevronRight
             className={clsx([
-              "transition-all duration-150 h-2.5 w-auto",
+              "transition-all duration-150 h-2.5 w-auto rtl:-scale-x-100",
               {
                 "transform rotate-90": expand,
               },
@@ -51,7 +53,7 @@ const NavMobileItem: React.FC<{
               // Shared closed styles
               "data-closed:opacity-5",
               // Entering styles
-              "data-enter:duration-300 data-enter:data-closed:-translate-x-4",
+              "data-enter:duration-300 data-enter:data-closed:-translate-x-4 rtl:data-enter:data-closed:translate-x-4",
               // No Leaving styles
               "data-leave:duration-0 data-leave:hidden data-leave:data-closed:hidden",
             ])}

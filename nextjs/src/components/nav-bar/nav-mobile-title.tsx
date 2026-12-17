@@ -14,7 +14,7 @@ const NavMobileTitle: React.FC<{
   if (url) {
     return (
       <Link href={url} className={className}>
-        {children} <IconArrowLongRight className="size-4" />
+        {children} <IconArrowLongRight className="size-4 rtl:-scale-x-100" />
       </Link>
     )
   }

@@ -1,6 +1,30 @@
 {
   "data": {
-    "section": [],
+    "section": [
+      {
+        "title": "Solutions",
+        "url": "/solutions",
+        "menu_segment": [
+          {
+            "title": "Cloud",
+            "url": "/cloud",
+            "items": [{ "title": "Containers", "url": "/containers" }]
+          },
+          {
+            "title": "Platform",
+            "url": "/platform",
+            "items": [{ "title": "Automation", "url": "/automation" }]
+          }
+        ]
+      },
+      { "title": "Contact", "url": "/contact", "menu_segment": [] }
+    ],
+    "cta": {
+      "label": "Get in touch",
+      "href": "/contact",
+      "variant": "cta",
+      "size": "small"
+    },
     "logo_desktop": { "url": "/favicon-32x32.png" },
     "logo_mobile": { "url": "/favicon-32x32.png" }
   }
