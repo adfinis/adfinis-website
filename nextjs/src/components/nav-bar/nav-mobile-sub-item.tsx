@@ -27,7 +27,7 @@ const NavMobileSubItem: React.FC<{ item: any }> = ({ item }) => {
         {item.items?.map((subItem: any, subIndex: number) => (
           <li
             key={subIndex}
-            className="h-10 pl-6 flex items-center border-b border-neutral/20 last-of-type:border-b-0"
+            className="h-10 ps-6 flex items-center border-b border-neutral/20 last-of-type:border-b-0"
           >
             {subItem.url && (
               <Link
@@ -35,7 +35,7 @@ const NavMobileSubItem: React.FC<{ item: any }> = ({ item }) => {
                 className="flex items-center justify-between gap-2 w-full"
               >
                 <span>{subItem.title}</span>
-                <IconArrowLongRight className="size-4" />
+                <IconArrowLongRight className="size-4 rtl:-scale-x-100" />
               </Link>
             )}
           </li>
