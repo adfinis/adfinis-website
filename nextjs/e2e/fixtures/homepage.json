@@ -1,1 +1,23 @@
-{ "data": { "localizations": [] } }
+{
+  "data": {
+    "localizations": [],
+    "hero": {
+      "body": "# **Secrets Management That Grows With You**\n\n\nThe Secretz Enterprise subscription provides the vendor assurance, 24/7 enterprise support, and long-term maintenance organizations need to run OpenBao™ in production with confidence.",
+      "color": {
+        "color": "stone"
+      },
+      "background_image": {
+        "url": "/hero-404.jpg"
+      },
+      "logo": {
+        "url": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22696%22%20height%3D%22150%22%20viewBox%3D%220%200%20696%20150%22%3E%3Cpath%20d%3D%22M490%2068h170v40H490z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E"
+      },
+      "cta": {
+        "href": "/en/contact",
+        "label": "Talk with an expert",
+        "variant": "cta",
+        "size": "large"
+      }
+    }
+  }
+}
