@@ -44,21 +44,22 @@ const Hero: React.FC<HeroProps> = ({ imageUrl, children, color, logoUrl }) => {
       <div
         className={clsx([
           "absolute inset-0",
-          "transition-all duration-150 bg-linear-to-r from-stone/65 to-stone/10",
+          "transition-all duration-150 bg-linear-to-r rtl:bg-linear-to-l from-stone/65 to-stone/10",
           { "bg-stone/80 z-10": navActive }, // darkens elements behind as overlay when nav active
         ])}
       />
       <Triangle
         color={logoUrl ? "stone" : color}
-        className="w-[50vw] h-auto absolute right-0 bottom-0 z-10"
+        className="w-[50vw] h-auto absolute end-0 bottom-0 z-10 rtl:-scale-x-100"
         fill={logoUrl ? true : undefined}
       />
       {logoUrl && (
-        <div className="w-[50vw] h-max absolute right-0 bottom-0 block">
+        <div className="w-[50vw] h-max absolute end-0 bottom-0 block">
           <Triangle
             color="neutral"
-            className="w-[50vw] h-auto pointer-events-none"
+            className="w-[50vw] h-auto pointer-events-none rtl:-scale-x-100"
           />
+          {/* Logo files fill the whole triangle with the logo at their right end. In RTL they shift left instead of flipping. */}
           <img
             loading="lazy"
             src={logoUrl}
@@ -66,7 +67,7 @@ const Hero: React.FC<HeroProps> = ({ imageUrl, children, color, logoUrl }) => {
             aria-hidden="true"
             width={150}
             height={100}
-            className="hidden md:block absolute top-0 right-0 bottom-0 w-auto h-full z-10"
+            className="hidden md:block absolute top-0 right-0 rtl:right-[62%] bottom-0 w-auto h-full z-10"
           />
         </div>
       )}
@@ -81,7 +82,10 @@ const Hero: React.FC<HeroProps> = ({ imageUrl, children, color, logoUrl }) => {
           </div>
         </div>
       </section>
-      <Slant color="white" className="relative z-20 mt-auto -mb-px" />
+      <Slant
+        color="white"
+        className="relative z-20 mt-auto -mb-px rtl:-scale-x-100"
+      />
     </div>
   )
 }
