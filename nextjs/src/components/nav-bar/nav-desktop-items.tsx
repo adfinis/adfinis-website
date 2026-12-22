@@ -33,7 +33,7 @@ const NavDesktopItems: React.FC<NavDesktopItemsProps> = ({ navItem }) => {
       {/* title of the menu items (always visible, in topbar) */}
 
       <Link
-        className="cursor-pointer inline-flex text-sm/6 font-semibold text-neutral group pr-8 py-4"
+        className="cursor-pointer inline-flex text-sm/6 font-semibold text-neutral group pe-8 py-4"
         href={navItem.url || "#"}
         onMouseEnter={showDesktopItems}
       >
@@ -58,7 +58,7 @@ const NavDesktopItems: React.FC<NavDesktopItemsProps> = ({ navItem }) => {
           <div className="flex justify-start items-start gap-x-4">
             {navItem.menu_segment?.map((item, index) => (
               <div
-                className="grid grid-cols-1 content-start gap-4 pr-2 border-r last-of-type:border-r-0 min-h-72 border-neutral/30 w-1/6"
+                className="grid grid-cols-1 content-start gap-4 pe-2 border-e last-of-type:border-e-0 min-h-72 border-neutral/30 w-1/6"
                 key={index}
               >
                 <Link
