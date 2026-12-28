@@ -98,6 +98,30 @@ draft of that page and language. Good to know:
 - **Schema changes.** Fields and section types that were removed from the
   code since are skipped. Fields that were added since are left as they are.
 
+## Settings page (proof of concept)
+
+**Settings > Version History** in the admin has two parts.
+
+**Content types.** A switch for every content type that can be versioned:
+the project's own collection types with draft and publish. Save applies it
+at once, without a restart or a deployment.
+
+- The list starts as `contentTypes` from `config/plugins.ts`. From the
+  first save on, the saved list is used and the config value is ignored.
+- Switching a content type off stops new versions and hides the Versions
+  block. Its versions are kept, and come back when it is switched on again.
+- The saved list is kept in Strapi's core store (`plugin_version-history_settings`)
+  and in memory. With more than one Strapi instance, the other instances
+  see a change after their next restart.
+
+**Backfill.** The button *Create missing versions* runs the backfill
+described below for the content types that are switched on, and shows what
+it did.
+
+The page and its three routes need the permission *Manage the Version
+History settings*. Super admins have it. Give it to another role under
+Settings > Roles > Settings > Version history.
+
 ## Backfill (proof of concept)
 
 Without a backfill, a page that was live before the plugin was installed
@@ -105,12 +129,14 @@ gets its first version at its next publication (the baseline rule above).
 The backfill does this for all pages in one go, so every live page has a
 version 1 as its base from day one.
 
+Run it with the button on the settings page, or from the command line:
+
 ```
 npm run versions:backfill -- --dry-run   # report only, stores nothing
 npm run versions:backfill                # store the versions
 ```
 
-- For every content type in `contentTypes`, each live page in each language
+- For every content type that is switched on, each live page in each language
   that has no version yet gets its live content stored as version 1, with
   all its components and sections. It has no author.
 - A page that already has versions is skipped, so it is safe to run again.
@@ -138,9 +164,18 @@ content API.
 | `GET /version-history/versions?contentType=&documentId=&locale=` | The versions of a page in one language, newest first, and whether it can be restored. `locale` is required for a translated content type. |
 | `GET /version-history/versions/:id` | One version with its snapshot. |
 
-**Permissions.** The plugin has no permissions of its own. A user who may
+**Permissions.** Versions have no permission of their own. A user who may
 **update** a content type in the content manager may see its versions.
 Everyone else gets `403`.
+
+Settings routes (proof of concept), for roles with *Manage the Version
+History settings*:
+
+| Route | What it does |
+|---|---|
+| `GET /version-history/settings` | Every content type that can be versioned, with `uid`, `displayName` and `enabled`. |
+| `PUT /version-history/settings` | Body `{ "contentTypes": [uid, ...] }`: the content types to switch on. 400 for a uid that cannot be versioned. |
+| `POST /version-history/backfill` | Runs the backfill and returns its report. |
 
 ## Storage
 

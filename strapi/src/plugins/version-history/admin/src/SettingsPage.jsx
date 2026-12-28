@@ -1,0 +1,199 @@
+import * as React from 'react';
+import { Box, Button, Flex, Switch, Typography } from '@strapi/design-system';
+import { Check } from '@strapi/icons';
+import { Layouts, Page, useFetchClient, useNotification } from '@strapi/strapi/admin';
+
+/** The right to open this page: given per role under Settings > Roles. */
+const PERMISSIONS = [{ action: 'plugin::version-history.settings', subject: null }];
+
+const Card = ({ title, description, children }) => (
+  <Box background="neutral0" hasRadius shadow="filterShadow" paddingTop={6} paddingBottom={6} paddingLeft={7} paddingRight={7}>
+    <Flex direction="column" alignItems="stretch" gap={4}>
+      <Flex direction="column" alignItems="stretch" gap={1}>
+        <Typography variant="delta" tag="h2">
+          {title}
+        </Typography>
+        <Typography textColor="neutral600">{description}</Typography>
+      </Flex>
+      {children}
+    </Flex>
+  </Box>
+);
+
+/** What the last backfill did, per content type that had live pages. */
+const BackfillReport = ({ report, names }) => {
+  const rows = Object.entries(report.byContentType).filter(([, counts]) => counts.live > 0);
+
+  return (
+    <Flex direction="column" alignItems="stretch" gap={2} role="status">
+      <Typography fontWeight="bold">
+        {report.created
+          ? `Created version 1 for ${report.created} live ${report.created === 1 ? 'page' : 'pages'}.`
+          : 'Every live page already has a version. Nothing was created.'}
+      </Typography>
+      {rows.map(([uid, counts]) => (
+        <Typography key={uid} textColor="neutral600">
+          {names[uid] ?? uid}: {counts.created} created, {counts.skipped} already had versions
+          {counts.failed ? `, ${counts.failed} failed` : ''}
+        </Typography>
+      ))}
+      {report.failed.map((failure) => (
+        <Typography key={`${failure.uid}-${failure.documentId}-${failure.locale}`} textColor="danger600">
+          Failed: {names[failure.uid] ?? failure.uid} {failure.documentId} ({failure.locale}): {failure.error}
+        </Typography>
+      ))}
+    </Flex>
+  );
+};
+
+/**
+ * Proof of concept. Settings > Version History:
+ * - choose which content types get version history
+ * - give live pages that have no version yet their version 1 (backfill)
+ */
+const SettingsPage = () => {
+  const { get, put, post } = useFetchClient();
+  const { toggleNotification } = useNotification();
+  /** As saved on the server, and as chosen on screen. */
+  const [contentTypes, setContentTypes] = React.useState(null);
+  const [enabled, setEnabled] = React.useState([]);
+  const [failedToLoad, setFailedToLoad] = React.useState(false);
+  const [isSaving, setIsSaving] = React.useState(false);
+  const [isBackfilling, setIsBackfilling] = React.useState(false);
+  const [report, setReport] = React.useState(null);
+
+  const show = React.useCallback((types) => {
+    setContentTypes(types);
+    setEnabled(types.filter((type) => type.enabled).map((type) => type.uid));
+  }, []);
+
+  React.useEffect(() => {
+    let ignore = false;
+    get('/version-history/settings').then(
+      ({ data }) => !ignore && show(data.data.contentTypes),
+      () => !ignore && setFailedToLoad(true)
+    );
+    return () => {
+      ignore = true;
+    };
+  }, [get, show]);
+
+  if (failedToLoad) return <Page.Error />;
+  if (!contentTypes) return <Page.Loading />;
+
+  const saved = contentTypes.filter((type) => type.enabled).map((type) => type.uid);
+  const isChanged = saved.length !== enabled.length || saved.some((uid) => !enabled.includes(uid));
+  const names = Object.fromEntries(contentTypes.map((type) => [type.uid, type.displayName]));
+  const messageOf = (error) => error?.response?.data?.error?.message ?? 'Something went wrong.';
+
+  const toggle = (uid, on) =>
+    setEnabled((current) => (on ? [...current, uid] : current.filter((other) => other !== uid)));
+
+  const save = async (event) => {
+    event.preventDefault();
+    setIsSaving(true);
+    try {
+      const { data } = await put('/version-history/settings', { contentTypes: enabled });
+      show(data.data.contentTypes);
+      toggleNotification({ type: 'success', message: 'Version History settings saved.' });
+    } catch (error) {
+      toggleNotification({ type: 'danger', message: messageOf(error) });
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const backfill = async () => {
+    setIsBackfilling(true);
+    setReport(null);
+    try {
+      const { data } = await post('/version-history/backfill');
+      setReport(data.data);
+    } catch (error) {
+      toggleNotification({ type: 'danger', message: messageOf(error) });
+    } finally {
+      setIsBackfilling(false);
+    }
+  };
+
+  return (
+    <Page.Main aria-busy={isSaving || isBackfilling}>
+      <Page.Title>Settings - Version History</Page.Title>
+      <form onSubmit={save}>
+        <Layouts.Header
+          title="Version History"
+          subtitle="Choose which content gets a version at every publication"
+          primaryAction={
+            <Button type="submit" startIcon={<Check />} disabled={!isChanged} loading={isSaving}>
+              Save
+            </Button>
+          }
+        />
+        <Layouts.Content>
+          <Flex direction="column" alignItems="stretch" gap={7}>
+            <Card
+              title="Content types"
+              description="A content type that is switched on gets a new version each time one of its pages is published. Switching it off stops new versions. The versions that exist are kept."
+            >
+              <Flex tag="ul" direction="column" alignItems="stretch" gap={3}>
+                {contentTypes.map((type) => (
+                  <Flex tag="li" key={type.uid} justifyContent="space-between" gap={4}>
+                    <Flex direction="column" alignItems="flex-start">
+                      <Typography fontWeight="bold">{type.displayName}</Typography>
+                      <Typography variant="pi" textColor="neutral600">
+                        {type.uid}
+                      </Typography>
+                    </Flex>
+                    <Switch
+                      aria-label={`Version history for ${type.displayName}`}
+                      onLabel="On"
+                      offLabel="Off"
+                      visibleLabels
+                      checked={enabled.includes(type.uid)}
+                      onCheckedChange={(on) => toggle(type.uid, on)}
+                    />
+                  </Flex>
+                ))}
+              </Flex>
+            </Card>
+
+            <Card
+              title="Backfill"
+              description="For content that was published before version history was switched on. Every live page that has no version yet gets its live content stored as version 1. Pages that already have versions are left alone, so it is safe to run more than once."
+            >
+              <Flex direction="column" alignItems="flex-start" gap={2}>
+                <Button
+                  variant="secondary"
+                  onClick={backfill}
+                  loading={isBackfilling}
+                  disabled={isChanged || !saved.length}
+                >
+                  Create missing versions
+                </Button>
+                {isChanged && (
+                  <Typography variant="pi" textColor="neutral600">
+                    Save your changes first: the backfill uses the saved content types.
+                  </Typography>
+                )}
+                {!isChanged && !saved.length && (
+                  <Typography variant="pi" textColor="neutral600">
+                    No content type is switched on.
+                  </Typography>
+                )}
+              </Flex>
+              {report && <BackfillReport report={report} names={names} />}
+            </Card>
+          </Flex>
+        </Layouts.Content>
+      </form>
+    </Page.Main>
+  );
+};
+
+const ProtectedSettingsPage = () => (
+  <Page.Protect permissions={PERMISSIONS}>
+    <SettingsPage />
+  </Page.Protect>
+);
+
+export { ProtectedSettingsPage, PERMISSIONS };
