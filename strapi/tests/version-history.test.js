@@ -67,6 +67,12 @@ const loginAs = async (role, name = { firstname: 'Ada', lastname: 'Lovelace' }) 
   return body.data.token;
 };
 
+/** Adds Dutch as a second language, once. */
+const ensureDutch = async () => {
+  const locales = strapi.plugin('i18n').service('locales');
+  if (!(await locales.findByCode('nl'))) await locales.create({ code: 'nl', name: 'Dutch' });
+};
+
 const superAdmin = () => strapi.service('admin::role').getSuperAdmin();
 
 describe('plugin', () => {
@@ -146,7 +152,7 @@ describe('a version is stored', () => {
   });
 
   it('for every language that is published at once', async () => {
-    await strapi.plugin('i18n').service('locales').create({ code: 'nl', name: 'Dutch' });
+    await ensureDutch();
     const { documentId } = await pages().create({ data: pageData(), locale: 'en' });
     await pages().update({ documentId, locale: 'nl', data: pageData() });
 
@@ -262,6 +268,34 @@ describe('housekeeping', () => {
     const published = await pages().findOne({ documentId, status: 'published' });
     expect(published).not.toBeNull();
     expect(await versionsOf(documentId)).toHaveLength(0);
+  });
+});
+
+describe('a failing database write of the plugin', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  /**
+   * The content manager publishes inside a database transaction, and the
+   * plugin's queries run in that same transaction. On Postgres one failed
+   * query makes the whole transaction unusable: without a savepoint the
+   * publication would be rolled back, while the editor still gets a 200.
+   * SQLite does not behave like that, so only Postgres can make this fail.
+   */
+  it('does not undo a publication from the content manager', async () => {
+    const token = await loginAs(await superAdmin());
+    const { documentId } = await pages().create({ data: pageData() });
+    jest.spyOn(versions(), 'capture').mockImplementation(async () => {
+      // joins the transaction of the request, like every query of the plugin
+      await strapi.db.transaction(({ trx }) => trx.raw('select 1 from a_table_that_does_not_exist'));
+    });
+
+    await request(strapi.server.httpServer)
+      .post(`/content-manager/collection-types/${PAGE}/${documentId}/actions/publish?locale=en`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({})
+      .expect(200);
+
+    expect(await pages().findOne({ documentId, status: 'published' })).not.toBeNull();
   });
 });
 

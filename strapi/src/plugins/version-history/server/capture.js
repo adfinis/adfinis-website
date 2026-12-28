@@ -26,10 +26,17 @@ const createCaptureMiddleware = (strapi) => async (context, next) => {
     return next();
   }
 
-  // Version history must never stand in the way of publishing or deleting.
+  /**
+   * Version history must never stand in the way of publishing or deleting.
+   *
+   * The content manager publishes inside a database transaction, and the
+   * queries below join it. On Postgres one failed query makes a whole
+   * transaction unusable, and the publication would be lost with it. A
+   * savepoint limits the damage to the plugin's own queries.
+   */
   const safely = async (work) => {
     try {
-      await work();
+      await (strapi.db.inTransaction() ? strapi.db.savepoint(work) : work());
     } catch (error) {
       strapi.log.error(`[version-history] ${action} of ${uid}: ${error.stack ?? error}`);
     }
