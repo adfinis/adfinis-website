@@ -27,6 +27,9 @@ const createVersionsService = ({ strapi }) => {
   const versions = () => strapi.db.query(VERSION_UID);
   const config = (key) => strapi.config.get(`plugin::version-history.${key}`);
   const getModel = (uid) => strapi.getModel(uid);
+  /** The content types that get version history: see services/settings.js. */
+  const trackedContentTypes = () =>
+    strapi.plugin('version-history').service('settings').trackedContentTypes();
 
   const isLocalized = (uid) =>
     Boolean(strapi.plugin('i18n')?.service('content-types').isLocalizedContentType(getModel(uid)));
@@ -60,7 +63,7 @@ const createVersionsService = ({ strapi }) => {
     isLocalized,
 
     isTracked(uid) {
-      return config('contentTypes').includes(uid);
+      return trackedContentTypes().includes(uid);
     },
 
     /**
@@ -161,7 +164,7 @@ const createVersionsService = ({ strapi }) => {
     async backfill({ dryRun = false } = {}) {
       const report = { dryRun, created: 0, skipped: 0, failed: [], byContentType: {} };
 
-      for (const uid of config('contentTypes')) {
+      for (const uid of trackedContentTypes()) {
         if (!getModel(uid)) continue;
 
         const live = await strapi.db.query(uid).findMany({

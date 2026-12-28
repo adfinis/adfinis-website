@@ -708,3 +708,161 @@ describe('backfill', () => {
     expect(report.created).toBeGreaterThan(0);
   });
 });
+
+/**
+ * Proof of concept: choose in the admin which content types get version
+ * history, and run the backfill from there.
+ */
+describe('settings', () => {
+  const settings = () => strapi.plugin('version-history').service('settings');
+  const configured = () => strapi.config.get('plugin::version-history.contentTypes');
+  const without = (uid) => configured().filter((tracked) => tracked !== uid);
+
+  afterEach(() => settings().reset());
+
+  describe('which content types are versioned', () => {
+    it('starts with the list from config/plugins.ts', () => {
+      expect(settings().trackedContentTypes()).toEqual(configured());
+    });
+
+    it('can be changed and is remembered', async () => {
+      await settings().update({ contentTypes: [PAGE] });
+      expect(settings().trackedContentTypes()).toEqual([PAGE]);
+
+      // what a restart of Strapi does
+      await settings().load();
+      expect(settings().trackedContentTypes()).toEqual([PAGE]);
+    });
+
+    it('lists every content type that can be versioned, with its name and state', async () => {
+      await settings().update({ contentTypes: [PAGE] });
+
+      const available = await settings().available();
+
+      expect(available).toContainEqual({ uid: PAGE, displayName: 'Page', enabled: true });
+      expect(available).toContainEqual({
+        uid: 'api::news-page.news-page',
+        displayName: 'Page News',
+        enabled: false,
+      });
+      // plugin and admin types are not offered
+      expect(available.every((type) => type.uid.startsWith('api::'))).toBe(true);
+    });
+
+    it('refuses a content type that does not exist', async () => {
+      await expect(settings().update({ contentTypes: ['api::nope.nope'] })).rejects.toThrow(
+        'api::nope.nope cannot have version history'
+      );
+      expect(settings().trackedContentTypes()).toEqual(configured());
+    });
+
+    it('stops storing versions for a content type that is switched off', async () => {
+      await settings().update({ contentTypes: without(PAGE) });
+
+      const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+
+      expect(await versionsOf(documentId)).toHaveLength(0);
+    });
+
+    it('stores versions again once it is switched back on', async () => {
+      await settings().update({ contentTypes: without(PAGE) });
+      const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+      await settings().update({ contentTypes: configured() });
+
+      await pages().update({ documentId, data: { metadata_title: 'Changed' }, status: 'published' });
+
+      // the content that was live while it was off is kept as version 1
+      const found = await versionsOf(documentId);
+      expect(found.map((version) => version.versionNumber)).toEqual([2, 1]);
+    });
+
+    it('keeps the versions of a content type that is switched off', async () => {
+      const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+
+      await settings().update({ contentTypes: without(PAGE) });
+
+      expect(await versionsOf(documentId)).toHaveLength(1);
+    });
+
+    it('limits the backfill to the content types that are switched on', async () => {
+      await strapi.db.query(VERSION).deleteMany({ where: {} });
+      await settings().update({ contentTypes: [PAGE] });
+
+      const report = await versions().backfill();
+
+      expect(Object.keys(report.byContentType)).toEqual([PAGE]);
+    });
+  });
+
+  describe('through the admin api', () => {
+    let adminToken;
+    let editorToken;
+
+    const call = (method, path, token) => {
+      const sent = request(strapi.server.httpServer)[method](`/version-history${path}`);
+      return token ? sent.set('Authorization', `Bearer ${token}`) : sent;
+    };
+
+    beforeAll(async () => {
+      adminToken = await loginAs(await superAdmin());
+      // The default Editor role may edit content, but has no access to these settings.
+      const editor = await strapi.db.query('admin::role').findOne({ where: { code: 'strapi-editor' } });
+      editorToken = await loginAs(editor);
+    });
+
+    it('needs a logged in admin user', async () => {
+      await call('get', '/settings').expect(401);
+      await call('put', '/settings').send({ contentTypes: [] }).expect(401);
+      await call('post', '/backfill').expect(401);
+    });
+
+    it('is refused for a user without the right to manage the settings', async () => {
+      await call('get', '/settings', editorToken).expect(403);
+      await call('put', '/settings', editorToken).send({ contentTypes: [] }).expect(403);
+      await call('post', '/backfill', editorToken).expect(403);
+    });
+
+    it('returns the content types and whether they are versioned', async () => {
+      const { body } = await call('get', '/settings', adminToken).expect(200);
+
+      expect(body.data.contentTypes).toContainEqual({
+        uid: PAGE,
+        displayName: 'Page',
+        enabled: true,
+      });
+    });
+
+    it('saves which content types are versioned', async () => {
+      const { body } = await call('put', '/settings', adminToken)
+        .send({ contentTypes: [PAGE] })
+        .expect(200);
+
+      expect(body.data.contentTypes.filter((type) => type.enabled)).toEqual([
+        { uid: PAGE, displayName: 'Page', enabled: true },
+      ]);
+      expect(settings().trackedContentTypes()).toEqual([PAGE]);
+    });
+
+    it('answers 400 for a list it cannot save', async () => {
+      await call('put', '/settings', adminToken).send({ contentTypes: 'all' }).expect(400);
+      await call('put', '/settings', adminToken).send({ contentTypes: ['api::nope.nope'] }).expect(400);
+    });
+
+    it('runs the backfill and returns its report', async () => {
+      // every other live page gets its version first, so one page is left
+      await versions().backfill();
+      const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+      await strapi.db.query(VERSION).deleteMany({ where: { relatedDocumentId: documentId } });
+
+      const { body } = await call('post', '/backfill', adminToken).expect(200);
+
+      expect(body.data.created).toBe(1);
+      expect(body.data.failed).toEqual([]);
+      expect(await versionsOf(documentId)).toHaveLength(1);
+
+      // running it again changes nothing
+      const again = await call('post', '/backfill', adminToken).expect(200);
+      expect(again.body.data.created).toBe(0);
+    });
+  });
+});
