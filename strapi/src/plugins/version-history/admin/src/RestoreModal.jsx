@@ -1,6 +1,8 @@
 import * as React from 'react';
-import { Box, Button, Flex, Loader, Modal, Typography } from '@strapi/design-system';
+import { Badge, Box, Button, Flex, Loader, Modal, Typography } from '@strapi/design-system';
+import { ClockCounterClockwise } from '@strapi/icons';
 import { useFetchClient } from '@strapi/strapi/admin';
+import { styled } from 'styled-components';
 import { ChangeList } from './ChangeList';
 
 const formatDate = (value) =>
@@ -21,6 +23,7 @@ const useVersionDetail = (id) => {
   const [state, setState] = React.useState({ id: null, detail: null, error: null });
 
   React.useEffect(() => {
+    if (id === null) return undefined;
     if (cache.current.has(id)) {
       setState({ id, detail: cache.current.get(id), error: null });
       return undefined;
@@ -44,40 +47,185 @@ const useVersionDetail = (id) => {
   return state.id === id ? state : { id, detail: null, error: null };
 };
 
+/*
+ * The layout follows the dialog Strapi itself uses to copy an existing
+ * component ("Use existing content..."): a list on the left, a preview on
+ * the right, each with its own scroll, and the actions in the footer.
+ */
+const ModalContent = styled(Modal.Content)`
+  width: 92rem;
+  max-width: calc(100% - ${({ theme }) => theme.spaces[8]});
+  height: 60rem;
+`;
+
+const ModalFooter = styled(Modal.Footer)`
+  flex: 0 0 auto;
+`;
+
+const Panes = styled.div`
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+
+  ${({ theme }) => theme.breakpoints.medium} {
+    flex-direction: row;
+  }
+`;
+
+const VersionsPane = styled(Flex)`
+  flex: 0 0 auto;
+  max-height: 40%;
+  min-height: 0;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.neutral150};
+
+  ${({ theme }) => theme.breakpoints.medium} {
+    width: 30rem;
+    max-height: none;
+    border-bottom: 0;
+    border-right: 1px solid ${({ theme }) => theme.colors.neutral150};
+  }
+`;
+
+const ChangesPane = styled(Flex)`
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+`;
+
+const Scrollable = styled(Flex)`
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+`;
+
+const ChangesHeader = styled(Flex)`
+  border-bottom: 1px solid ${({ theme }) => theme.colors.neutral150};
+`;
+
+const VersionButton = styled.button`
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: ${({ theme }) => theme.spaces[1]};
+  width: 100%;
+  border: 1px solid transparent;
+  border-radius: ${({ theme }) => theme.borderRadius};
+  background: transparent;
+  color: ${({ theme }) => theme.colors.neutral800};
+  padding: ${({ theme }) => theme.spaces[2]} ${({ theme }) => theme.spaces[3]};
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.neutral100};
+  }
+
+  &:focus-visible {
+    outline: 2px solid ${({ theme }) => theme.colors.primary600};
+    outline-offset: -2px;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: ${({ theme }) => theme.colors.primary200};
+    background: ${({ theme }) => theme.colors.primary100};
+  }
+`;
+
 /** A version in the list on the left: a button that stays pressed while selected. */
 const VersionOption = ({ version, isSelected, onSelect }) => (
-  <Box
-    tag="button"
-    type="button"
-    aria-pressed={isSelected}
-    onClick={onSelect}
-    padding={3}
-    hasRadius
-    background={isSelected ? 'primary100' : 'neutral0'}
-    borderColor={isSelected ? 'primary600' : 'neutral200'}
-    width="100%"
-    style={{ textAlign: 'left', cursor: 'pointer' }}
-  >
-    <Flex direction="column" alignItems="flex-start" gap={1}>
-      <Typography fontWeight="bold" textColor={isSelected ? 'primary700' : 'neutral800'}>
+  <VersionButton type="button" aria-pressed={isSelected} onClick={onSelect}>
+    <Flex gap={2} alignItems="center" wrap="wrap">
+      <Typography fontWeight="bold" textColor="inherit">
         Version {version.versionNumber}
-        {version.isCurrent ? ' (current)' : ''}
       </Typography>
-      <Typography variant="pi" textColor="neutral600">
-        {formatDate(version.createdAt)}
-      </Typography>
-      <Typography variant="pi" textColor="neutral600">
-        {version.authorName ?? 'System'}
-      </Typography>
+      {version.isCurrent && (
+        <Badge size="S" active>
+          Current
+        </Badge>
+      )}
     </Flex>
-  </Box>
+    <Typography variant="pi" textColor="neutral600">
+      {formatDate(version.createdAt)} · {version.authorName ?? 'System'}
+    </Typography>
+  </VersionButton>
 );
+
+/** The right side before a version is picked. */
+const NothingSelected = () => (
+  <Flex direction="column" alignItems="center" justifyContent="center" gap={2} padding={6} grow={1}>
+    <Flex color="neutral400">
+      <ClockCounterClockwise width="2.4rem" height="2.4rem" />
+    </Flex>
+    <Typography variant="omega" textColor="neutral600" textAlign="center">
+      Pick a version to see what it changed.
+    </Typography>
+  </Flex>
+);
+
+/** The right side for the picked version: its name, then what it changed. */
+const VersionChanges = ({ version, detail, error }) => (
+  <>
+    <ChangesHeader
+      alignItems="center"
+      gap={4}
+      paddingTop={4}
+      paddingBottom={4}
+      paddingLeft={5}
+      paddingRight={5}
+    >
+      <Typography fontWeight="bold" textColor="neutral800" ellipsis tag="h3">
+        Version {version.versionNumber} · Changes
+      </Typography>
+    </ChangesHeader>
+    <Scrollable direction="column" alignItems="stretch" padding={5}>
+      {error && <Typography textColor="danger600">{error}</Typography>}
+      {!error && !detail && (
+        <Flex justifyContent="center" padding={6}>
+          <Loader small>Loading the changes</Loader>
+        </Flex>
+      )}
+      {detail && <ChangeList changes={detail.changes} isInitial={detail.isInitial} />}
+    </Scrollable>
+  </>
+);
+
+/** The line in the footer: an error or a warning, else what a restore does. */
+const FooterNote = ({ restoreError, hasUnsavedEdits, draftModified }) => {
+  if (restoreError) {
+    return (
+      <Typography variant="pi" textColor="danger600" role="alert">
+        {restoreError}
+      </Typography>
+    );
+  }
+  if (hasUnsavedEdits) {
+    return (
+      <Typography variant="pi" textColor="danger600">
+        This page has unsaved changes. Save or discard them before you restore a version.
+      </Typography>
+    );
+  }
+  if (draftModified) {
+    return (
+      <Typography variant="pi" textColor="warning600">
+        The draft has unpublished changes. Restoring overwrites them.
+      </Typography>
+    );
+  }
+  return (
+    <Typography variant="pi" textColor="neutral600">
+      The version is copied into the draft: the published page won&apos;t change until you
+      publish.
+    </Typography>
+  );
+};
 
 /**
  * The dialog to pick a version and restore it.
  *
- * Left: the versions. Right: what the selected version changed. Selecting
- * a version only shows it. Nothing is restored until the editor presses
+ * Left: the versions. Right: what the picked version changed. Picking a
+ * version only shows it. Nothing is restored until the editor presses
  * "Restore to this version", which works for every version but the current.
  *
  * A restore reloads the page. Edits that are typed but not saved would be
@@ -85,12 +233,11 @@ const VersionOption = ({ version, isSelected, onSelect }) => (
  */
 const RestoreModal = ({ versions, draftModified, hasUnsavedEdits, onClose, onRestored }) => {
   const { post } = useFetchClient();
-  const current = versions.find((version) => version.isCurrent);
-  const [selectedId, setSelectedId] = React.useState(current?.id);
+  const [selectedId, setSelectedId] = React.useState(null);
   const [isRestoring, setIsRestoring] = React.useState(false);
   const [restoreError, setRestoreError] = React.useState(null);
   const { detail, error } = useVersionDetail(selectedId);
-  const selected = versions.find((version) => version.id === selectedId);
+  const selected = versions.find((version) => version.id === selectedId) ?? null;
 
   const restore = async () => {
     setIsRestoring(true);
@@ -104,24 +251,26 @@ const RestoreModal = ({ versions, draftModified, hasUnsavedEdits, onClose, onRes
     }
   };
 
-  if (!selected) return null;
-
   return (
     <Modal.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
-      <Modal.Content>
+      <ModalContent>
         <Modal.Header>
           <Modal.Title>Restore a version</Modal.Title>
         </Modal.Header>
-        <Modal.Body>
-          <Flex alignItems="flex-start" gap={6}>
-            <Flex
+        <Panes>
+          <VersionsPane direction="column" alignItems="stretch">
+            <Box paddingTop={4} paddingLeft={4} paddingRight={4} paddingBottom={1}>
+              <Typography variant="sigma" textColor="neutral600" id="version-history-list">
+                Published versions
+              </Typography>
+            </Box>
+            <Scrollable
               role="group"
-              aria-label="Versions"
+              aria-labelledby="version-history-list"
               direction="column"
               alignItems="stretch"
-              gap={2}
-              width="14rem"
-              shrink={0}
+              gap={1}
+              padding={2}
             >
               {versions.map((version) => (
                 <VersionOption
@@ -131,40 +280,36 @@ const RestoreModal = ({ versions, draftModified, hasUnsavedEdits, onClose, onRes
                   onSelect={() => setSelectedId(version.id)}
                 />
               ))}
-            </Flex>
-            <Flex direction="column" alignItems="stretch" gap={4} flex="1" aria-live="polite">
-              <Typography variant="delta" tag="h3">
-                Changes in version {selected.versionNumber}
-              </Typography>
-              {error && <Typography textColor="danger600">{error}</Typography>}
-              {!error && !detail && <Loader small>Loading the changes</Loader>}
-              {detail && <ChangeList changes={detail.changes} isInitial={detail.isInitial} />}
-            </Flex>
+            </Scrollable>
+          </VersionsPane>
+          <ChangesPane direction="column" alignItems="stretch">
+            {selected ? (
+              <VersionChanges version={selected} detail={detail} error={error} />
+            ) : (
+              <NothingSelected />
+            )}
+          </ChangesPane>
+        </Panes>
+        <ModalFooter gap={4}>
+          <FooterNote
+            restoreError={restoreError}
+            hasUnsavedEdits={hasUnsavedEdits}
+            draftModified={draftModified}
+          />
+          <Flex gap={2} shrink={0}>
+            <Modal.Close>
+              <Button variant="tertiary">Cancel</Button>
+            </Modal.Close>
+            <Button
+              onClick={restore}
+              disabled={!selected || selected.isCurrent || hasUnsavedEdits}
+              loading={isRestoring}
+            >
+              Restore to this version
+            </Button>
           </Flex>
-        </Modal.Body>
-        <Modal.Footer>
-          <Flex direction="column" alignItems="flex-start" gap={1} flex="1">
-            {hasUnsavedEdits && (
-              <Typography textColor="danger600">
-                This page has unsaved changes. Save or discard them before you restore a version.
-              </Typography>
-            )}
-            {!hasUnsavedEdits && draftModified && (
-              <Typography textColor="warning700">
-                The draft has unpublished changes. Restoring overwrites them.
-              </Typography>
-            )}
-            {restoreError && (
-              <Typography textColor="danger600" role="alert">
-                {restoreError}
-              </Typography>
-            )}
-          </Flex>
-          <Button onClick={restore} disabled={selected.isCurrent || isRestoring || hasUnsavedEdits} loading={isRestoring}>
-            Restore to this version
-          </Button>
-        </Modal.Footer>
-      </Modal.Content>
+        </ModalFooter>
+      </ModalContent>
     </Modal.Root>
   );
 };

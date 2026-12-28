@@ -30,11 +30,15 @@ Open a page in the content manager. On the right, below **Preview**, is a
 In the dialog:
 
 1. The versions are on the left, newest first, with the date and the person
-   who published.
-2. Select a version to see on the right what that version changed.
-   Selecting only shows; nothing is restored yet.
+   who published. The live one has a "Current" badge.
+2. Pick a version to see on the right what that version changed.
+   Picking only shows; nothing is restored yet.
 3. Press **Restore to this version**. The button works for every version
-   except the current one.
+   except the current one. **Cancel** closes the dialog without a change.
+
+The dialog has the same layout as the one Strapi uses for "Use existing
+content..." in a dynamic zone, so it looks and behaves like the rest of the
+content manager.
 
 The version is then copied into the **draft**, and the page reloads on the
 Draft tab. The live page stays as it is until you publish.
@@ -300,9 +304,10 @@ through the API. Check the interface by hand after changing it:
 
 1. `npm run develop`, open a page that was published at least twice.
 2. The Versions block is below Preview, on the Draft and the Published tab.
-3. Restore opens the dialog with the current version selected and
-   "Restore to this version" disabled.
-4. Selecting another version shows its changes and enables the button.
+3. Restore opens the dialog with no version picked and "Restore to this
+   version" disabled.
+4. Picking a version shows its changes. The button is enabled for every
+   version except the current one.
 5. Restoring puts that version in the draft; the Published tab is unchanged.
 6. Publishing the draft raises the version number in the block.
 7. A page with one version has a disabled Restore button. A content type
