@@ -1,6 +1,39 @@
 import * as React from 'react';
 import { Button, Flex, Typography } from '@strapi/design-system';
-import { useFetchClient } from '@strapi/strapi/admin';
+import { useFetchClient, useNotification } from '@strapi/strapi/admin';
+import { RestoreModal } from './RestoreModal';
+
+/**
+ * After a restore the page is reloaded, so the edit view shows the restored
+ * draft. The message for the editor is kept here until the page is back.
+ */
+const NOTICE_KEY = 'version-history.restored';
+
+const noticeFor = (version, { dropped }) => {
+  const restored = `Version ${version.versionNumber} restored as draft.`;
+  if (!dropped.length) return restored;
+  const labels = dropped.map((link) => link.label).join(', ');
+  return `${restored} Some links no longer exist and were left out: ${labels}`;
+};
+
+/** Shows the message of a restore that happened just before a reload. */
+const useRestoredNotice = () => {
+  const { toggleNotification } = useNotification();
+
+  React.useEffect(() => {
+    const message = window.sessionStorage.getItem(NOTICE_KEY);
+    if (!message) return;
+    window.sessionStorage.removeItem(NOTICE_KEY);
+    toggleNotification({ type: 'success', message, timeout: 8000 });
+  }, [toggleNotification]);
+};
+
+/** Opens the draft tab of the current page, with fresh data. */
+const reloadAsDraft = () => {
+  const url = new URL(window.location.href);
+  url.searchParams.set('status', 'draft');
+  window.location.assign(url);
+};
 
 /**
  * Loads the versions of the page that is open in the edit view.
@@ -38,6 +71,8 @@ const useVersions = ({ model, documentId, locale, refreshOn }) => {
  * renders the title and content it returns. Returning null hides the block.
  */
 const VersionsPanel = ({ model, documentId, document, collectionType }) => {
+  const [isRestoring, setIsRestoring] = React.useState(false);
+  useRestoredNotice();
   const versions = useVersions({
     model,
     documentId: collectionType === 'collection-types' ? documentId : undefined,
@@ -57,9 +92,25 @@ const VersionsPanel = ({ model, documentId, document, collectionType }) => {
         ) : (
           <Typography textColor="neutral600">No published version yet</Typography>
         )}
-        <Button variant="secondary" fullWidth disabled={!canRestore}>
+        <Button
+          variant="secondary"
+          fullWidth
+          disabled={!canRestore}
+          onClick={() => setIsRestoring(true)}
+        >
           Restore
         </Button>
+        {isRestoring && (
+          <RestoreModal
+            versions={versions.data}
+            draftModified={document?.status === 'modified'}
+            onClose={() => setIsRestoring(false)}
+            onRestored={(version, result) => {
+              window.sessionStorage.setItem(NOTICE_KEY, noticeFor(version, result));
+              reloadAsDraft();
+            }}
+          />
+        )}
       </Flex>
     ),
   };
