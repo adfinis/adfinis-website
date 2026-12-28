@@ -1,3 +1,5 @@
+import { VersionsPanel } from './VersionsPanel';
+
 const PLUGIN_ID = 'version-history';
 
 export default {
@@ -15,5 +17,12 @@ export default {
         import('./SettingsPage').then((module) => ({ default: module.ProtectedSettingsPage })),
       permissions: [{ action: 'plugin::version-history.settings', subject: null }],
     });
+  },
+
+  bootstrap(app) {
+    // Added last, so the panel sits below Entry and Preview in the edit view.
+    app
+      .getPlugin('content-manager')
+      .apis.addEditViewSidePanel((panels) => [...panels, VersionsPanel]);
   },
 };
