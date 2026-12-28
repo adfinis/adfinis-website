@@ -98,6 +98,36 @@ draft of that page and language. Good to know:
 - **Schema changes.** Fields and section types that were removed from the
   code since are skipped. Fields that were added since are left as they are.
 
+## Backfill (proof of concept)
+
+Without a backfill, a page that was live before the plugin was installed
+gets its first version at its next publication (the baseline rule above).
+The backfill does this for all pages in one go, so every live page has a
+version 1 as its base from day one.
+
+```
+npm run versions:backfill -- --dry-run   # report only, stores nothing
+npm run versions:backfill                # store the versions
+```
+
+- For every content type in `contentTypes`, each live page in each language
+  that has no version yet gets its live content stored as version 1, with
+  all its components and sections. It has no author.
+- A page that already has versions is skipped, so it is safe to run again.
+- A page that was never published is skipped.
+- One page that fails does not stop the others. Failures are listed and the
+  command exits with code 1.
+- It uses the database of the environment it runs in. On DigitalOcean App
+  Platform that means running it from the app's console, or as a one-off
+  job.
+
+It is `backfill()` in `server/services/versions.js`, called by
+`scripts/backfill-versions.js`.
+
+What the proof of concept showed: 308 live pages with eight sections each
+took 0.8 seconds on a local SQLite database. Not tried yet: Postgres, and
+the real content.
+
 ## Admin API
 
 Admin routes, for a logged in admin user. They are not part of the public

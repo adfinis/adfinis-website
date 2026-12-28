@@ -10,6 +10,7 @@
     "start": "strapi start",
     "strapi": "strapi",
     "seed": "node scripts/seed",
+    "versions:backfill": "node scripts/backfill-versions",
     "test": "jest --forceExit --detectOpenHandles",
     "prepare": "git config core.hooksPath .githooks || true"
   },
