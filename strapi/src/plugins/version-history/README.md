@@ -20,9 +20,10 @@ record of who published them.
 Open a page in the content manager. On the right, below **Preview**, is a
 **Versions** block:
 
-- It shows the number of the version that is live, for example
-  **Version 4**. A page that was never published shows "No published
-  version yet".
+- It shows the number of the latest published version, for example
+  **Version 4**. A page without versions shows "No version stored yet".
+  That is a page that was never published, or one that was published
+  before this plugin was installed and not since.
 - **Restore** opens a dialog. The button is disabled until a page has at
   least two versions.
 
@@ -36,15 +37,23 @@ In the dialog:
    except the current one.
 
 The version is then copied into the **draft**, and the page reloads on the
-Draft tab. The live page stays as it is until you publish. If the draft had
-changes that were not published, they are overwritten; the dialog warns
-about that.
+Draft tab. The live page stays as it is until you publish.
+
+- If the draft had saved changes that were not published, they are
+  overwritten. The dialog warns about that.
+- If the form has changes that are **not saved** yet, the restore button is
+  disabled. Save or discard them first.
+- The block is not shown while you duplicate a page, or on a translation
+  that does not exist yet: those are not saved pages.
 
 ### How to read the changes
 
 - Each version is compared with the version **before** it. Version 1 has
   nothing before it and shows "Initial version".
-- A line with `-` is the old value, a line with `+` the new one.
+- A line with `-` is the old value, a line with `+` the new one. A long
+  text is cut to the part around the first difference.
+- "No changes" can appear when only the name of a linked entry or file
+  changed: the page still links to the same entry.
 - `sections > 2 (cta-banner) > title` means: the `title` field of the
   second section, which is a "cta-banner".
 - Sections are compared **by position**. If a section is inserted at the
@@ -298,6 +307,10 @@ through the API. Check the interface by hand after changing it:
 6. Publishing the draft raises the version number in the block.
 7. A page with one version has a disabled Restore button. A content type
    that is not switched on in the settings has no Versions block.
+8. Duplicating a page, and opening a translation that does not exist yet,
+   show no Versions block.
+9. With typed but unsaved changes in the form, the dialog says so and
+   "Restore to this version" is disabled.
 
 ## Code map
 
