@@ -1,8 +1,11 @@
 'use strict';
 
+const request = require('supertest');
 const { setupStrapi, cleanupStrapi } = require('./strapi');
 
 const VERSION = 'plugin::version-history.version';
+const PAGE = 'api::page.page';
+const TAG = 'api::tag.tag';
 
 beforeAll(async () => {
   await setupStrapi();
@@ -11,6 +14,60 @@ beforeAll(async () => {
 afterAll(async () => {
   await cleanupStrapi();
 });
+
+const pages = () => strapi.documents(PAGE);
+const versions = () => strapi.plugin('version-history').service('versions');
+
+/** The versions of one page in one language, newest first, with their content. */
+const versionsOf = async (documentId, locale = 'en') => {
+  const found = await versions().list({ uid: PAGE, documentId, locale });
+  return Promise.all(found.map((version) => versions().findOne(version.id)));
+};
+
+let pageCount = 0;
+/** The required fields of a page. Every call gives a page with a new slug. */
+const pageData = (fields = {}) => {
+  const slug = `versioned-page-${++pageCount}`;
+  return {
+    internal_name: slug,
+    metadata_title: slug,
+    metadata_description: slug,
+    slug,
+    ...fields,
+  };
+};
+
+const carousel = (title, tags) => ({
+  __component: 'sections.filtered-carousel',
+  title,
+  resource: 'news',
+  limit: 3,
+  props: { background: 'neutral', padding: 'both-padding' },
+  tags,
+});
+
+const tagBySlug = (slug) => strapi.documents(TAG).findFirst({ filters: { slug } });
+
+let userCount = 0;
+/** Creates an admin user with the given role and logs in. Returns the token. */
+const loginAs = async (role, name = { firstname: 'Ada', lastname: 'Lovelace' }) => {
+  const email = `editor-${++userCount}@example.org`;
+  const password = 'Password123';
+  await strapi.service('admin::user').create({
+    ...name,
+    email,
+    password,
+    isActive: true,
+    roles: [role.id],
+  });
+  const { body } = await request(strapi.server.httpServer)
+    .post('/admin/login')
+    .send({ email, password })
+    .expect(200);
+  return body.data.token;
+};
+
+const superAdmin = () => strapi.service('admin::role').getSuperAdmin();
 
 describe('plugin', () => {
   it('is loaded with its content type and config', () => {
@@ -21,5 +78,189 @@ describe('plugin', () => {
     expect(config.contentTypes).toHaveLength(7);
     expect(config.contentTypes).toContain('api::blog-page.blog-page');
     expect(config.maxVersions).toBeNull();
+  });
+});
+
+describe('a version is stored', () => {
+  it('when a draft is published', async () => {
+    const { documentId } = await pages().create({ data: pageData() });
+    expect(await versionsOf(documentId)).toHaveLength(0);
+
+    await pages().publish({ documentId });
+
+    const [version] = await versionsOf(documentId);
+    expect(version.versionNumber).toBe(1);
+    expect(version.contentType).toBe(PAGE);
+    expect(version.locale).toBe('en');
+  });
+
+  it('with the next number on every later publication', async () => {
+    const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+
+    await pages().update({ documentId, data: { metadata_title: 'Second title' } });
+    await pages().publish({ documentId });
+
+    const found = await versionsOf(documentId);
+    expect(found.map((version) => version.versionNumber)).toEqual([2, 1]);
+    expect(found[0].snapshot.metadata_title).toBe('Second title');
+  });
+
+  it('when a page is created as published', async () => {
+    const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+
+    expect(await versionsOf(documentId)).toHaveLength(1);
+  });
+
+  it('when a page is updated as published', async () => {
+    const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+
+    await pages().update({
+      documentId,
+      data: { metadata_title: 'Updated and published' },
+      status: 'published',
+    });
+
+    const found = await versionsOf(documentId);
+    expect(found).toHaveLength(2);
+    expect(found[0].snapshot.metadata_title).toBe('Updated and published');
+  });
+
+  it('with the page fields and its sections', async () => {
+    const tag = await tagBySlug('kubernetes');
+    const data = pageData({ sections: [carousel('Latest news', [tag.documentId])] });
+    const { documentId } = await pages().create({ data, status: 'published' });
+
+    const [{ snapshot }] = await versionsOf(documentId);
+
+    expect(snapshot.metadata_title).toBe(data.metadata_title);
+    expect(snapshot.slug).toBe(data.slug);
+    expect(snapshot.sections).toHaveLength(1);
+    expect(snapshot.sections[0]).toMatchObject({
+      __component: 'sections.filtered-carousel',
+      title: 'Latest news',
+      limit: 3,
+      props: { background: 'neutral', padding: 'both-padding' },
+      tags: [{ documentId: tag.documentId, label: 'Kubernetes' }],
+    });
+    expect(snapshot.sections[0].id).toBeUndefined();
+  });
+
+  it('for every language that is published at once', async () => {
+    await strapi.plugin('i18n').service('locales').create({ code: 'nl', name: 'Dutch' });
+    const { documentId } = await pages().create({ data: pageData(), locale: 'en' });
+    await pages().update({ documentId, locale: 'nl', data: pageData() });
+
+    await pages().publish({ documentId, locale: '*' });
+
+    const english = await versionsOf(documentId, 'en');
+    const dutch = await versionsOf(documentId, 'nl');
+    expect(english.map((version) => version.versionNumber)).toEqual([1]);
+    expect(dutch.map((version) => version.versionNumber)).toEqual([1]);
+    expect(dutch[0].snapshot.slug).not.toBe(english[0].snapshot.slug);
+  });
+
+  it('without an author when no admin user is behind the publication', async () => {
+    const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+
+    const [version] = await versionsOf(documentId);
+    expect(version.authorName).toBeNull();
+    expect(version.author).toBeNull();
+  });
+
+  it('with the admin user who published in the content manager', async () => {
+    const token = await loginAs(await superAdmin(), { firstname: 'Grace', lastname: 'Hopper' });
+    const { documentId } = await pages().create({ data: pageData() });
+
+    await request(strapi.server.httpServer)
+      .post(`/content-manager/collection-types/${PAGE}/${documentId}/actions/publish?locale=en`)
+      .set('Authorization', `Bearer ${token}`)
+      .send({})
+      .expect(200);
+
+    const [version] = await versionsOf(documentId);
+    expect(version.authorName).toBe('Grace Hopper');
+    expect(version.author.firstname).toBe('Grace');
+  });
+
+  it('for the page as it was live before it had any version', async () => {
+    const data = pageData();
+    const { documentId } = await pages().create({ data, status: 'published' });
+    await strapi.db.query(VERSION).deleteMany({ where: { relatedDocumentId: documentId } });
+
+    await pages().update({ documentId, data: { metadata_title: 'After the plugin' } });
+    await pages().publish({ documentId });
+
+    const found = await versionsOf(documentId);
+    expect(found.map((version) => version.versionNumber)).toEqual([2, 1]);
+    expect(found[1].snapshot.metadata_title).toBe(data.metadata_title);
+    expect(found[1].authorName).toBeNull();
+    expect(found[0].snapshot.metadata_title).toBe('After the plugin');
+  });
+});
+
+describe('no version is stored', () => {
+  it('when a draft is saved', async () => {
+    const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+
+    await pages().update({ documentId, data: { metadata_title: 'Only a draft' } });
+
+    expect(await versionsOf(documentId)).toHaveLength(1);
+  });
+
+  it('when a page is published again without a change', async () => {
+    const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+
+    await pages().publish({ documentId });
+
+    expect(await versionsOf(documentId)).toHaveLength(1);
+  });
+
+  it('for a content type that is not in the config', async () => {
+    const { documentId } = await strapi
+      .documents(TAG)
+      .create({ data: { name: 'Untracked', slug: 'untracked', group: 'partner' } });
+
+    const found = await strapi.db.query(VERSION).findMany({ where: { relatedDocumentId: documentId } });
+    expect(found).toHaveLength(0);
+  });
+});
+
+describe('housekeeping', () => {
+  afterEach(() => {
+    strapi.config.set('plugin::version-history.maxVersions', null);
+    jest.restoreAllMocks();
+  });
+
+  it('keeps only the newest versions when a maximum is set', async () => {
+    strapi.config.set('plugin::version-history.maxVersions', 2);
+    const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+
+    for (const title of ['Second', 'Third']) {
+      await pages().update({ documentId, data: { metadata_title: title }, status: 'published' });
+    }
+
+    const found = await versionsOf(documentId);
+    expect(found.map((version) => version.versionNumber)).toEqual([3, 2]);
+  });
+
+  it('removes the versions of a page that is deleted', async () => {
+    const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+
+    await pages().delete({ documentId });
+
+    expect(await versionsOf(documentId)).toHaveLength(0);
+  });
+
+  it('still publishes the page when storing the version fails', async () => {
+    const { documentId } = await pages().create({ data: pageData() });
+    jest
+      .spyOn(versions(), 'capture')
+      .mockRejectedValue(new Error('version table is unavailable'));
+
+    await pages().publish({ documentId });
+
+    const published = await pages().findOne({ documentId, status: 'published' });
+    expect(published).not.toBeNull();
+    expect(await versionsOf(documentId)).toHaveLength(0);
   });
 });

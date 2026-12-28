@@ -4,6 +4,7 @@ const {
   buildPopulate,
   buildSnapshot,
 } = require('../src/plugins/version-history/server/snapshot');
+const { sameSnapshot } = require('../src/plugins/version-history/server/services/versions');
 
 /**
  * A small stand-in for the Strapi schemas, so these tests need no database.
@@ -149,5 +150,22 @@ describe('buildPopulate', () => {
         'sections.carousel': { populate: { tags: true, links: true } },
       },
     });
+  });
+});
+
+describe('sameSnapshot', () => {
+  it('ignores the order of the keys, which Postgres changes when it stores JSON', () => {
+    const stored = { b: [{ y: 2, x: 1 }], a: 1 };
+    const fresh = { a: 1, b: [{ x: 1, y: 2 }] };
+
+    expect(sameSnapshot(stored, fresh)).toBe(true);
+  });
+
+  it('sees a changed value', () => {
+    expect(sameSnapshot({ a: 1 }, { a: 2 })).toBe(false);
+  });
+
+  it('sees sections in another order', () => {
+    expect(sameSnapshot({ sections: [1, 2] }, { sections: [2, 1] })).toBe(false);
   });
 });
