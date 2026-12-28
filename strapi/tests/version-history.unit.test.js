@@ -3,6 +3,7 @@
 const {
   buildPopulate,
   buildSnapshot,
+  snapshotToData,
 } = require('../src/plugins/version-history/server/snapshot');
 const { sameSnapshot } = require('../src/plugins/version-history/server/services/versions');
 
@@ -167,5 +168,96 @@ describe('sameSnapshot', () => {
 
   it('sees sections in another order', () => {
     expect(sameSnapshot({ sections: [1, 2] }, { sections: [2, 1] })).toBe(false);
+  });
+});
+
+describe('snapshotToData', () => {
+  const everythingExists = async () => true;
+  const snapshot = buildSnapshot(entry, 'api::page.page', getModel, getLabel);
+
+  it('turns a snapshot back into data Strapi can save', async () => {
+    const { data, dropped } = await snapshotToData(
+      snapshot,
+      'api::page.page',
+      getModel,
+      everythingExists
+    );
+
+    expect(dropped).toEqual([]);
+    expect(data).toEqual({
+      title: 'Home',
+      slug: 'home',
+      hero: 'hero-doc',
+      image: 3,
+      gallery: [5],
+      seo: { description: 'About us', author: null },
+      sections: [
+        { __component: 'sections.text', body: 'Hello' },
+        {
+          __component: 'sections.carousel',
+          title: 'News',
+          tags: ['tag-doc'],
+          links: [{ url: 'https://example.org' }],
+        },
+      ],
+    });
+  });
+
+  it('skips fields and sections the schema no longer has', async () => {
+    const old = {
+      title: 'Home',
+      removed_field: 'gone',
+      sections: [
+        { __component: 'sections.removed', text: 'gone' },
+        { __component: 'sections.text', body: 'Hello' },
+        // exists, but may not be used in this zone
+        { __component: 'shared.link', url: 'https://example.org' },
+      ],
+    };
+
+    const { data, dropped } = await snapshotToData(
+      old,
+      'api::page.page',
+      getModel,
+      everythingExists
+    );
+
+    expect(data).toEqual({
+      title: 'Home',
+      sections: [{ __component: 'sections.text', body: 'Hello' }],
+    });
+    expect(dropped).toEqual([]);
+  });
+
+  it('leaves out links to entries and files that no longer exist, and reports them', async () => {
+    const exists = async (kind, uid, reference) =>
+      !(reference.documentId === 'tag-doc' || reference.id === 3);
+
+    const { data, dropped } = await snapshotToData(snapshot, 'api::page.page', getModel, exists);
+
+    expect(data.sections[1].tags).toEqual([]);
+    expect(data.image).toBeNull();
+    expect(data.hero).toBe('hero-doc');
+    expect(dropped).toEqual([
+      { path: 'image', label: 'a.png' },
+      { path: 'sections.1.tags', label: 'Kubernetes' },
+    ]);
+  });
+
+  it('asks whether a link exists with its kind and target', async () => {
+    const asked = [];
+    const exists = async (kind, uid, reference) => {
+      asked.push([kind, uid, reference.documentId ?? reference.id]);
+      return true;
+    };
+
+    await snapshotToData(snapshot, 'api::page.page', getModel, exists);
+
+    expect(asked).toEqual([
+      ['relation', 'api::hero.hero', 'hero-doc'],
+      ['media', 'plugin::upload.file', 3],
+      ['media', 'plugin::upload.file', 5],
+      ['relation', 'api::tag.tag', 'tag-doc'],
+    ]);
   });
 });

@@ -108,4 +108,78 @@ function buildSnapshot(entry, uid, getModel, getLabel) {
   return snapshot;
 }
 
-module.exports = { SYSTEM_FIELDS, buildPopulate, buildSnapshot };
+const MEDIA_UID = 'plugin::upload.file';
+
+const isToMany = (attribute) => attribute.relation.endsWith('ToMany');
+
+/**
+ * Turns a snapshot back into data the Document Service can save.
+ *
+ * The schema may have changed since the snapshot was made, so:
+ * - fields and section types that no longer exist are skipped
+ * - fields that did not exist yet are not touched
+ * - links to entries or files that no longer exist are left out and
+ *   returned in `dropped`, as `{ path, label }`
+ *
+ * `exists(kind, uid, reference)` tells whether a linked entry
+ * (`kind` 'relation') or file (`kind` 'media') is still there.
+ */
+async function snapshotToData(snapshot, uid, getModel, exists, path = []) {
+  const data = {};
+  const dropped = [];
+
+  /** Keeps the references that still exist; reports the others. */
+  const existing = async (kind, targetUid, references, at) => {
+    const kept = [];
+    for (const reference of references) {
+      if (await exists(kind, targetUid, reference)) kept.push(reference);
+      else dropped.push({ path: at.join('.'), label: reference.label ?? reference.name });
+    }
+    return kept;
+  };
+
+  const component = async (value, componentUid, at) => {
+    const inner = await snapshotToData(value, componentUid, getModel, exists, at);
+    dropped.push(...inner.dropped);
+    return inner.data;
+  };
+
+  for (const [name, attribute] of contentFields(uid, getModel)) {
+    if (!Object.prototype.hasOwnProperty.call(snapshot, name)) continue;
+    const value = snapshot[name];
+    const at = [...path, name];
+
+    if (attribute.type === 'relation') {
+      const kept = await existing('relation', attribute.target, list(value), at);
+      const documentIds = kept.map((reference) => reference.documentId);
+      data[name] = isToMany(attribute) ? documentIds : (documentIds[0] ?? null);
+    } else if (attribute.type === 'media') {
+      const ids = (await existing('media', MEDIA_UID, list(value), at)).map((file) => file.id);
+      data[name] = attribute.multiple ? ids : (ids[0] ?? null);
+    } else if (attribute.type === 'component') {
+      if (attribute.repeatable) {
+        data[name] = [];
+        for (const [index, item] of list(value).entries()) {
+          data[name].push(await component(item, attribute.component, [...at, index]));
+        }
+      } else {
+        data[name] = value ? await component(value, attribute.component, at) : null;
+      }
+    } else if (attribute.type === 'dynamiczone') {
+      data[name] = [];
+      for (const [index, item] of list(value).entries()) {
+        const { __component: componentUid, ...fields } = item;
+        if (!getModel(componentUid) || !attribute.components.includes(componentUid)) continue;
+        data[name].push({
+          __component: componentUid,
+          ...(await component(fields, componentUid, [...at, index])),
+        });
+      }
+    } else {
+      data[name] = value;
+    }
+  }
+  return { data, dropped };
+}
+
+module.exports = { SYSTEM_FIELDS, MEDIA_UID, buildPopulate, buildSnapshot, snapshotToData };

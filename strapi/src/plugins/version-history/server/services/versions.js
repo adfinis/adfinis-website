@@ -1,7 +1,8 @@
 'use strict';
 
 const _ = require('lodash');
-const { buildPopulate, buildSnapshot } = require('../snapshot');
+const { errors } = require('@strapi/utils');
+const { buildPopulate, buildSnapshot, snapshotToData } = require('../snapshot');
 
 const VERSION_UID = 'plugin::version-history.version';
 
@@ -107,6 +108,36 @@ const createVersionsService = ({ strapi }) => {
         where: { id },
         populate: { author: { select: ['id', 'firstname', 'lastname', 'username'] } },
       });
+    },
+
+    /**
+     * Copies the content of a version into the draft of its page.
+     * The published page does not change and no version is added: that
+     * happens when an editor publishes the restored draft.
+     *
+     * Returns the links that could not be restored in `dropped`.
+     */
+    async restore(id) {
+      const version = await versions().findOne({ where: { id } });
+      if (!version) throw new errors.NotFoundError('Version not found');
+
+      const { contentType: uid, relatedDocumentId: documentId, locale } = version;
+      const stillExists = async (kind, targetUid, reference) => {
+        const where = kind === 'media' ? { id: reference.id } : { documentId: reference.documentId };
+        return (await strapi.db.query(targetUid).count({ where })) > 0;
+      };
+      const { data, dropped } = await snapshotToData(
+        version.snapshot,
+        uid,
+        getModel,
+        stillExists
+      );
+
+      // No status: this writes the draft only.
+      const draft = await strapi.documents(uid).update({ documentId, locale, data });
+      if (!draft) throw new errors.NotFoundError('The page of this version no longer exists');
+
+      return { documentId, locale, dropped };
     },
 
     async hasVersions({ uid, documentId, locale }) {

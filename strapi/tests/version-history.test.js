@@ -264,3 +264,105 @@ describe('housekeeping', () => {
     expect(await versionsOf(documentId)).toHaveLength(0);
   });
 });
+
+describe('restoring a version', () => {
+  const draftOf = (documentId) =>
+    pages().findOne({ documentId, status: 'draft', populate: { sections: { populate: '*' } } });
+  const publishedOf = (documentId) => pages().findOne({ documentId, status: 'published' });
+
+  it('puts its content in the draft and leaves the published page alone', async () => {
+    const { documentId } = await pages().create({
+      data: pageData({ metadata_title: 'A' }),
+      status: 'published',
+    });
+    await pages().update({ documentId, data: { metadata_title: 'B' }, status: 'published' });
+    const [, first] = await versionsOf(documentId);
+
+    const result = await versions().restore(first.id);
+
+    expect(result).toEqual({ documentId, locale: 'en', dropped: [] });
+    expect((await draftOf(documentId)).metadata_title).toBe('A');
+    expect((await publishedOf(documentId)).metadata_title).toBe('B');
+  });
+
+  it('does not add a version', async () => {
+    const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+    await pages().update({ documentId, data: { metadata_title: 'B' }, status: 'published' });
+    const [, first] = await versionsOf(documentId);
+
+    await versions().restore(first.id);
+
+    expect(await versionsOf(documentId)).toHaveLength(2);
+  });
+
+  it('brings back the sections with their fields and links', async () => {
+    const tag = await tagBySlug('kubernetes');
+    const { documentId } = await pages().create({
+      data: pageData({ sections: [carousel('Latest news', [tag.documentId])] }),
+      status: 'published',
+    });
+    await pages().update({ documentId, data: { sections: [] }, status: 'published' });
+    const [, first] = await versionsOf(documentId);
+
+    await versions().restore(first.id);
+
+    const { sections } = await draftOf(documentId);
+    expect(sections).toHaveLength(1);
+    expect(sections[0]).toMatchObject({
+      __component: 'sections.filtered-carousel',
+      title: 'Latest news',
+      props: { background: 'neutral', padding: 'both-padding' },
+    });
+    expect(sections[0].tags.map((related) => related.documentId)).toEqual([tag.documentId]);
+  });
+
+  it('leaves out a link to an entry that was deleted since, and reports it', async () => {
+    const kept = await tagBySlug('kubernetes');
+    const deleted = await strapi
+      .documents(TAG)
+      .create({ data: { name: 'Short lived', slug: 'short-lived', group: 'partner' } });
+    const { documentId } = await pages().create({
+      data: pageData({ sections: [carousel('News', [kept.documentId, deleted.documentId])] }),
+      status: 'published',
+    });
+    await pages().update({ documentId, data: { sections: [] }, status: 'published' });
+    await strapi.documents(TAG).delete({ documentId: deleted.documentId });
+    const [, first] = await versionsOf(documentId);
+
+    const { dropped } = await versions().restore(first.id);
+
+    expect(dropped).toEqual([{ path: 'sections.0.tags', label: 'Short lived' }]);
+    const { sections } = await draftOf(documentId);
+    expect(sections[0].tags.map((related) => related.documentId)).toEqual([kept.documentId]);
+  });
+
+  it('fails for a version that does not exist', async () => {
+    await expect(versions().restore(999999)).rejects.toThrow('Version not found');
+  });
+
+  /**
+   * Strapi checks unique fields when a page is published, not when a draft
+   * is saved. So the restore itself works, and Strapi refuses to publish
+   * the restored draft until the editor picks another name.
+   */
+  it('cannot be published while another published page has its unique name', async () => {
+    const first = pageData();
+    const { documentId } = await pages().create({ data: first, status: 'published' });
+    await pages().update({
+      documentId,
+      data: { internal_name: 'renamed-page' },
+      status: 'published',
+    });
+    await pages().create({
+      data: pageData({ internal_name: first.internal_name }),
+      status: 'published',
+    });
+    const [, firstVersion] = await versionsOf(documentId);
+
+    await versions().restore(firstVersion.id);
+
+    expect((await draftOf(documentId)).internal_name).toBe(first.internal_name);
+    await expect(pages().publish({ documentId })).rejects.toThrow('must be unique');
+    expect((await publishedOf(documentId)).internal_name).toBe('renamed-page');
+  });
+});
