@@ -1,0 +1,11 @@
+{
+  "name": "version-history",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Keeps a restorable version of a page each time it is published.",
+  "strapi": {
+    "kind": "plugin",
+    "name": "version-history",
+    "displayName": "Version History"
+  }
+}
