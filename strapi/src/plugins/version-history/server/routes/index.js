@@ -30,6 +30,7 @@ module.exports = {
     routes: [
       route('GET', '/versions', 'find'),
       route('GET', '/versions/:id', 'findOne'),
+      route('POST', '/versions/:id/restore', 'restore'),
       settingsRoute('GET', '/settings', 'find'),
       settingsRoute('PUT', '/settings', 'update'),
       settingsRoute('POST', '/backfill', 'backfill'),
