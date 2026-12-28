@@ -123,7 +123,14 @@ const createVersionsService = ({ strapi }) => {
 
       const { contentType: uid, relatedDocumentId: documentId, locale } = version;
       const stillExists = async (kind, targetUid, reference) => {
-        const where = kind === 'media' ? { id: reference.id } : { documentId: reference.documentId };
+        const where =
+          kind === 'media'
+            ? { id: reference.id }
+            : {
+                documentId: reference.documentId,
+                // a translated entry must exist in the language of the page
+                ...(locale && isLocalized(targetUid) ? { locale } : {}),
+              };
         return (await strapi.db.query(targetUid).count({ where })) > 0;
       };
       const { data, dropped } = await snapshotToData(

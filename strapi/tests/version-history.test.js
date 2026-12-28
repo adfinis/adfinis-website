@@ -370,6 +370,38 @@ describe('restoring a version', () => {
     expect(sections[0].tags.map((related) => related.documentId)).toEqual([kept.documentId]);
   });
 
+  it('leaves out a link to an entry that no longer exists in the language of the page', async () => {
+    await ensureDutch();
+    const tag = await strapi
+      .documents(TAG)
+      .create({ data: { name: 'Bilingual', slug: 'bilingual', group: 'partner' }, locale: 'en' });
+    await strapi.documents(TAG).update({
+      documentId: tag.documentId,
+      locale: 'nl',
+      data: { name: 'Tweetalig', slug: 'tweetalig', group: 'partner' },
+    });
+    const { documentId } = await pages().create({
+      data: pageData({ sections: [carousel('Nieuws', [tag.documentId])] }),
+      locale: 'nl',
+      status: 'published',
+    });
+    await pages().update({ documentId, locale: 'nl', data: { sections: [] }, status: 'published' });
+    await strapi.documents(TAG).delete({ documentId: tag.documentId, locale: 'nl' });
+    const [, first] = await versionsOf(documentId, 'nl');
+
+    const { dropped } = await versions().restore(first.id);
+
+    expect(dropped).toEqual([{ path: 'sections.0.tags', label: 'Tweetalig' }]);
+    const draft = await pages().findOne({
+      documentId,
+      locale: 'nl',
+      status: 'draft',
+      populate: { sections: { populate: '*' } },
+    });
+    expect(draft.sections[0].title).toBe('Nieuws');
+    expect(draft.sections[0].tags).toEqual([]);
+  });
+
   it('fails for a version that does not exist', async () => {
     await expect(versions().restore(999999)).rejects.toThrow('Version not found');
   });
