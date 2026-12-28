@@ -620,6 +620,28 @@ describe('the admin api', () => {
       expect(body.data.isInitial).toBe(true);
       expect(body.data.changes).toEqual([]);
     });
+
+    it('come with the full content for the first version, as there is nothing to compare with', async () => {
+      const first = (await versionsOf(documentId)).at(-1);
+
+      const { body } = await api(adminToken).get(`/versions/${first.id}`).expect(200);
+
+      expect(body.data.content).toContainEqual({
+        path: 'metadata_title',
+        label: 'metadata_title',
+        kind: 'added',
+        before: null,
+        after: 'First',
+      });
+    });
+
+    it('come without the full content for later versions', async () => {
+      const [second] = await versionsOf(documentId);
+
+      const { body } = await api(adminToken).get(`/versions/${second.id}`).expect(200);
+
+      expect(body.data.content).toBeNull();
+    });
   });
 
   describe('restoring through the api', () => {

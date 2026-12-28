@@ -58,8 +58,11 @@ const summaryOf = (item) =>
     .map((field) => item[field])
     .find((text) => typeof text === 'string' && text) ?? null;
 
-function diffSnapshots(previous, current) {
-  if (!previous) return [];
+/**
+ * `expandAdded` decides how a new section or component is reported:
+ * as one "added" line (false), or field by field (true).
+ */
+function compareSnapshots(previous, current, { expandAdded }) {
   const changes = [];
 
   const add = (at, kind, before, after) =>
@@ -70,6 +73,14 @@ function diffSnapshots(previous, current) {
       before,
       after,
     });
+
+  /** A section or component that was not there before. */
+  const addWhole = (item, at) => {
+    const countBefore = changes.length;
+    if (expandAdded) compareFields({}, item, at);
+    // one line for the item itself, unless its fields were listed
+    if (changes.length === countBefore) add(at, 'added', null, expandAdded ? null : summaryOf(item));
+  };
 
   const compareFields = (before, after, at) => {
     const names = [...Object.keys(after), ...Object.keys(before).filter((name) => !(name in after))];
@@ -92,7 +103,7 @@ function diffSnapshots(previous, current) {
         compareFields(old, fresh, step(fresh));
       } else {
         if (old) add(step(old), 'removed', summaryOf(old), null);
-        if (fresh) add(step(fresh), 'added', null, summaryOf(fresh));
+        if (fresh) addWhole(fresh, step(fresh));
       }
     }
   };
@@ -106,7 +117,7 @@ function diffSnapshots(previous, current) {
     if (!isLeaf && isItemList(sample)) {
       compareItems(isEmpty(before) ? [] : before, isEmpty(after) ? [] : after, at);
     } else if (!isLeaf && isObject(sample)) {
-      if (isEmpty(before)) add(at, 'added', null, summaryOf(after));
+      if (isEmpty(before)) addWhole(after, at);
       else if (isEmpty(after)) add(at, 'removed', summaryOf(before), null);
       else compareFields(before, after, at);
     } else if (!_.isEqual(identityOf(before), identityOf(after))) {
@@ -119,4 +130,19 @@ function diffSnapshots(previous, current) {
   return changes;
 }
 
-module.exports = { diffSnapshots };
+/** What `current` changed compared with `previous`. Empty for a first version. */
+function diffSnapshots(previous, current) {
+  if (!previous) return [];
+  return compareSnapshots(previous, current, { expandAdded: false });
+}
+
+/**
+ * Everything a snapshot contains, field by field, in the shape of "added"
+ * changes. Used for a first version, which has nothing to be compared with.
+ * Empty fields are left out.
+ */
+function listContent(snapshot) {
+  return compareSnapshots({}, snapshot, { expandAdded: true });
+}
+
+module.exports = { diffSnapshots, listContent };

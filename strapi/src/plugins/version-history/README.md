@@ -52,8 +52,9 @@ Draft tab. The live page stays as it is until you publish.
 
 ### How to read the changes
 
-- Each version is compared with the version **before** it. Version 1 has
-  nothing before it and shows "Initial version".
+- Each version is compared with the version **before** it. The first
+  version has nothing before it. It shows its full content instead: every
+  filled field of the page and of its sections.
 - A line with `-` is the old value, a line with `+` the new one. A long
   text is cut to the part around the first difference.
 - "No changes" can appear when only the name of a linked entry or file
@@ -221,7 +222,7 @@ content API.
 | Route | Returns |
 |---|---|
 | `GET /version-history/versions?contentType=&documentId=&locale=` | The versions of a page in one language, newest first, and whether it can be restored. `locale` is required for a translated content type. |
-| `GET /version-history/versions/:id` | One version with its snapshot, and `changes`: what it changed compared with the version before it. `isInitial` is true for the first version. |
+| `GET /version-history/versions/:id` | One version with its snapshot, and `changes`: what it changed compared with the version before it. For the first version `isInitial` is true, `changes` is empty and `content` lists every filled field in the same shape. |
 | `POST /version-history/versions/:id/restore` | Restores the version into the draft. Returns `{ documentId, locale, dropped }`. |
 
 A change looks like this:

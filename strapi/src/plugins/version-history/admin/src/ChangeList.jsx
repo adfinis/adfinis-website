@@ -34,46 +34,72 @@ const excerptsOf = (before, after) => {
 const Value = ({ sign, text, background }) => (
   <Box background={background} paddingLeft={2} paddingRight={2} paddingTop={1} paddingBottom={1} hasRadius>
     <Typography variant="omega" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-      {sign} {text}
+      {sign ? `${sign} ` : ''}
+      {text}
     </Typography>
   </Box>
 );
 
-/** What one version changed, compared with the version before it. */
-const ChangeList = ({ changes, isInitial }) => {
+/** One field: its place on the page, and its old and new value. */
+const Field = ({ change, showKind }) => (
+  <Flex tag="li" direction="column" alignItems="stretch" gap={1}>
+    <Flex gap={2} justifyContent="space-between" alignItems="flex-start">
+      <Typography fontWeight="bold" style={{ wordBreak: 'break-word' }}>
+        {change.label}
+      </Typography>
+      {showKind && (
+        <Typography variant="pi" textColor="neutral600">
+          {KIND_LABELS[change.kind]}
+        </Typography>
+      )}
+    </Flex>
+    {change.before !== null && <Value sign="-" text={change.before} background="danger100" />}
+    {change.after !== null && (
+      <Value
+        sign={showKind ? '+' : null}
+        text={change.after}
+        background={showKind ? 'success100' : 'neutral100'}
+      />
+    )}
+  </Flex>
+);
+
+const Fields = ({ changes, showKind }) => (
+  <Flex tag="ul" direction="column" alignItems="stretch" gap={4}>
+    {changes
+      .map(({ before, after, ...change }) => ({ ...change, ...excerptsOf(before, after) }))
+      .map((change) => (
+        <Field key={`${change.kind}-${change.path}`} change={change} showKind={showKind} />
+      ))}
+  </Flex>
+);
+
+/**
+ * What one version changed, compared with the version before it.
+ *
+ * The first version has nothing before it. It shows `content` instead:
+ * everything the page contained, field by field.
+ */
+const ChangeList = ({ changes, isInitial, content }) => {
   if (isInitial) {
     return (
-      <Typography textColor="neutral600">
-        Initial version. This is the first version that was stored for this page.
-      </Typography>
+      <Flex direction="column" alignItems="stretch" gap={5}>
+        <Typography textColor="neutral600">
+          This is the first version that was stored for this page. It contained:
+        </Typography>
+        {content?.length ? (
+          <Fields changes={content} showKind={false} />
+        ) : (
+          <Typography textColor="neutral600">No content</Typography>
+        )}
+      </Flex>
     );
   }
   if (!changes.length) {
     return <Typography textColor="neutral600">No changes</Typography>;
   }
 
-  return (
-    <Flex tag="ul" direction="column" alignItems="stretch" gap={4}>
-      {changes.map(({ before, after, ...change }) => ({ ...change, ...excerptsOf(before, after) })).map((change) => (
-        <Flex tag="li" key={`${change.kind}-${change.path}`} direction="column" alignItems="stretch" gap={1}>
-          <Flex gap={2} justifyContent="space-between" alignItems="flex-start">
-            <Typography fontWeight="bold" style={{ wordBreak: 'break-word' }}>
-              {change.label}
-            </Typography>
-            <Typography variant="pi" textColor="neutral600">
-              {KIND_LABELS[change.kind]}
-            </Typography>
-          </Flex>
-          {change.before !== null && (
-            <Value sign="-" text={change.before} background="danger100" />
-          )}
-          {change.after !== null && (
-            <Value sign="+" text={change.after} background="success100" />
-          )}
-        </Flex>
-      ))}
-    </Flex>
-  );
+  return <Fields changes={changes} showKind />;
 };
 
 export { ChangeList };

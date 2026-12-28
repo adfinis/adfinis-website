@@ -175,7 +175,7 @@ const VersionChanges = ({ version, detail, error }) => (
       paddingRight={5}
     >
       <Typography fontWeight="bold" textColor="neutral800" ellipsis tag="h3">
-        Version {version.versionNumber} · Changes
+        Version {version.versionNumber} · {detail?.isInitial ? 'Content' : 'Changes'}
       </Typography>
     </ChangesHeader>
     <Scrollable direction="column" alignItems="stretch" padding={5}>
@@ -185,7 +185,13 @@ const VersionChanges = ({ version, detail, error }) => (
           <Loader small>Loading the changes</Loader>
         </Flex>
       )}
-      {detail && <ChangeList changes={detail.changes} isInitial={detail.isInitial} />}
+      {detail && (
+        <ChangeList
+          changes={detail.changes}
+          isInitial={detail.isInitial}
+          content={detail.content}
+        />
+      )}
     </Scrollable>
   </>
 );

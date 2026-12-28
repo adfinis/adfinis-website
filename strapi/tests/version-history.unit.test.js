@@ -433,3 +433,57 @@ describe('diffSnapshots', () => {
     ]);
   });
 });
+
+describe('listContent', () => {
+  const { listContent } = require('../src/plugins/version-history/server/diff');
+
+  it('lists every filled field of a snapshot, also inside components and sections', () => {
+    const content = listContent({
+      title: 'Home',
+      intro: null,
+      limit: 3,
+      hero: [{ documentId: 'hero-doc', label: 'Hero A' }],
+      image: { id: 3, name: 'a.png', url: '/a.png' },
+      seo: { description: 'About us', keywords: '' },
+      sections: [
+        { __component: 'sections.text', body: 'Hello' },
+        {
+          __component: 'sections.carousel',
+          title: 'News',
+          tags: [{ documentId: 'tag-doc', label: 'Kubernetes' }],
+          links: [{ url: 'https://example.org' }],
+        },
+      ],
+    });
+
+    expect(content.map((field) => [field.label, field.after])).toEqual([
+      ['title', 'Home'],
+      ['limit', '3'],
+      ['hero', 'Hero A'],
+      ['image', 'a.png'],
+      ['seo > description', 'About us'],
+      ['sections > 1 (text) > body', 'Hello'],
+      ['sections > 2 (carousel) > title', 'News'],
+      ['sections > 2 (carousel) > tags', 'Kubernetes'],
+      ['sections > 2 (carousel) > links > 1 > url', 'https://example.org'],
+    ]);
+  });
+
+  it('gives every field the shape of an added change', () => {
+    expect(listContent({ title: 'Home' })).toEqual([
+      { path: 'title', label: 'title', kind: 'added', before: null, after: 'Home' },
+    ]);
+  });
+
+  it('keeps a section that has no filled field of its own', () => {
+    const content = listContent({ sections: [{ __component: 'sections.divider' }] });
+
+    expect(content).toEqual([
+      { path: 'sections.0', label: 'sections > 1 (divider)', kind: 'added', before: null, after: null },
+    ]);
+  });
+
+  it('is empty for an empty snapshot', () => {
+    expect(listContent({ title: null, sections: [] })).toEqual([]);
+  });
+});
