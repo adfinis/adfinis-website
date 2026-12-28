@@ -40,7 +40,8 @@ const useVersionDetail = (id) => {
     };
   }, [get, id]);
 
-  return state;
+  // Never show the changes of the version that was selected before.
+  return state.id === id ? state : { id, detail: null, error: null };
 };
 
 /** A version in the list on the left: a button that stays pressed while selected. */
@@ -78,11 +79,14 @@ const VersionOption = ({ version, isSelected, onSelect }) => (
  * Left: the versions. Right: what the selected version changed. Selecting
  * a version only shows it. Nothing is restored until the editor presses
  * "Restore to this version", which works for every version but the current.
+ *
+ * A restore reloads the page. Edits that are typed but not saved would be
+ * lost, or worse: saved over the restored draft. So they block the restore.
  */
-const RestoreModal = ({ versions, draftModified, onClose, onRestored }) => {
+const RestoreModal = ({ versions, draftModified, hasUnsavedEdits, onClose, onRestored }) => {
   const { post } = useFetchClient();
   const current = versions.find((version) => version.isCurrent);
-  const [selectedId, setSelectedId] = React.useState(current.id);
+  const [selectedId, setSelectedId] = React.useState(current?.id);
   const [isRestoring, setIsRestoring] = React.useState(false);
   const [restoreError, setRestoreError] = React.useState(null);
   const { detail, error } = useVersionDetail(selectedId);
@@ -99,6 +103,8 @@ const RestoreModal = ({ versions, draftModified, onClose, onRestored }) => {
       setIsRestoring(false);
     }
   };
+
+  if (!selected) return null;
 
   return (
     <Modal.Root open onOpenChange={(isOpen) => !isOpen && onClose()}>
@@ -138,7 +144,12 @@ const RestoreModal = ({ versions, draftModified, onClose, onRestored }) => {
         </Modal.Body>
         <Modal.Footer>
           <Flex direction="column" alignItems="flex-start" gap={1} flex="1">
-            {draftModified && (
+            {hasUnsavedEdits && (
+              <Typography textColor="danger600">
+                This page has unsaved changes. Save or discard them before you restore a version.
+              </Typography>
+            )}
+            {!hasUnsavedEdits && draftModified && (
               <Typography textColor="warning700">
                 The draft has unpublished changes. Restoring overwrites them.
               </Typography>
@@ -149,7 +160,7 @@ const RestoreModal = ({ versions, draftModified, onClose, onRestored }) => {
               </Typography>
             )}
           </Flex>
-          <Button onClick={restore} disabled={selected.isCurrent || isRestoring} loading={isRestoring}>
+          <Button onClick={restore} disabled={selected.isCurrent || isRestoring || hasUnsavedEdits} loading={isRestoring}>
             Restore to this version
           </Button>
         </Modal.Footer>
