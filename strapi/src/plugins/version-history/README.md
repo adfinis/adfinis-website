@@ -1,0 +1,154 @@
+# Version History
+
+A local Strapi plugin. Each time a page is published it stores a version of
+that page. An editor can later copy an older version back into the draft.
+
+Strapi has its own Content History, but that is a paid feature. This plugin
+covers what we need from it: restorable versions of published pages, and a
+record of who published them.
+
+## What it does
+
+- Stores a version when a tracked page is **published**. Saving a draft
+  stores nothing.
+- Keeps versions per page and per language, numbered 1, 2, 3, ...
+- Records who published (the admin user) and when.
+- Restores a version into the **draft**. Restoring never publishes.
+
+## Configuration
+
+In `config/plugins.ts`:
+
+```ts
+"version-history": {
+  enabled: true,
+  resolve: "./src/plugins/version-history",
+  config: {
+    contentTypes: ["api::page.page", /* ... */],
+    maxVersions: null,
+  },
+},
+```
+
+| Option | Meaning |
+|---|---|
+| `contentTypes` | The uids that get version history. Other content types are ignored. |
+| `maxVersions` | `null` keeps every version. A number keeps only that many per page and language; older ones are deleted. |
+
+To add or remove a content type, change the list and restart Strapi.
+
+## What a version holds
+
+A version is a snapshot of the published page:
+
+- the page's own fields (title, slug, metadata, ...)
+- all components and all sections of the dynamic zone, at any depth
+- links to other entries (hero, tags, quotes, ...) as a **reference**:
+  the document id and a label. The content of the linked entry is not
+  stored. Restoring a page never changes a shared entry.
+- media as id, name and url
+
+It leaves out the fields Strapi manages itself (ids, dates, `createdBy`,
+`locale`, `localizations`).
+
+## When a version is stored
+
+The plugin registers a
+[Document Service middleware](https://docs.strapi.io/cms/api/document-service/middlewares)
+(`server/capture.js`). It reacts to:
+
+- `publish`
+- `create` or `update` with `status: 'published'`
+
+Rules:
+
+- **One version per language.** Publishing several languages at once
+  stores one version for each.
+- **No duplicates.** Publishing again without a change stores nothing.
+- **Baseline.** A page that was already live before it had any version
+  (for example: live before this plugin was installed) gets its live
+  content stored as version 1 at its next publication. That version has no
+  author.
+- **Author.** The admin user of the request. A publication by a script or
+  an API token has no author; the admin shows "System".
+- **Failures do not block publishing.** If storing a version fails, the
+  error is logged (`[version-history] ...`) and the page is still published.
+- **Unpublishing** stores nothing. **Deleting** a page, or one language of
+  it, deletes its versions.
+
+## Restoring
+
+`restore(id)` in `server/services/versions.js` writes the snapshot into the
+draft of that page and language. Good to know:
+
+- The published page does not change. No version is added. A new version
+  appears when an editor publishes the restored draft.
+- Everything in the snapshot is restored, including `slug` and
+  `internal_name`.
+- **Unique fields.** Strapi checks unique fields when a page is published,
+  not when a draft is saved. If another page now uses the restored
+  `internal_name`, the restore works, and Strapi refuses to publish the
+  draft until the name is changed.
+- **Fields that are not translated** (for example `publication_date`) are
+  shared by all languages of a page. Strapi copies them to the drafts of
+  the other languages on every save, so also on a restore.
+- **Links that no longer exist.** If a linked entry or file was deleted
+  since the version was made, that link is left out. The result lists these
+  in `dropped`.
+- **Schema changes.** Fields and section types that were removed from the
+  code since are skipped. Fields that were added since are left as they are.
+
+## Admin API
+
+Admin routes, for a logged in admin user. They are not part of the public
+content API.
+
+| Route | Returns |
+|---|---|
+| `GET /version-history/versions?contentType=&documentId=&locale=` | The versions of a page, newest first, and whether it can be restored. |
+| `GET /version-history/versions/:id` | One version with its snapshot. |
+
+**Permissions.** The plugin has no permissions of its own. A user who may
+**update** a content type in the content manager may see its versions.
+Everyone else gets `403`.
+
+## Storage
+
+Versions live in the plugin's own content type,
+`plugin::version-history.version` (table `version_history_versions`).
+Strapi creates the table at startup. It is hidden from the content manager
+and the content-type builder.
+
+## Deployment
+
+Nothing extra. The plugin has no build step and no dependencies of its own:
+
+- the server code is plain JavaScript that Strapi loads from
+  `src/plugins/version-history`
+- the admin code is bundled by `npm run build`, like the rest of the admin
+
+So `npm install`, `npm run build` and `npm run start` on DigitalOcean App
+Platform are enough. The `src` folder must be part of the deployed app.
+
+## Tests
+
+```
+npm run test
+```
+
+| File | Tests |
+|---|---|
+| `tests/version-history.unit.test.js` | The snapshot functions. No Strapi needed, fast. |
+| `tests/version-history.test.js` | Storing, restoring and the admin API, on a real Strapi with a throwaway SQLite database. |
+
+## Code map
+
+| File | Role |
+|---|---|
+| `server/index.js` | Wires the plugin together. |
+| `server/config.js` | Default config and its validation. |
+| `server/capture.js` | The middleware that notices a publication. |
+| `server/snapshot.js` | Pure functions: entry to snapshot, snapshot to data. |
+| `server/services/versions.js` | Stores, lists, prunes and restores versions. |
+| `server/controllers/versions.js`, `server/routes/index.js` | The admin API. |
+| `server/content-types/version/schema.json` | The version table. |
