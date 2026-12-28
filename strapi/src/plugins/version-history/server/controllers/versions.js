@@ -41,6 +41,10 @@ const createVersionsController = ({ strapi }) => {
         return { data: [], meta: { tracked: false, currentVersionNumber: null, canRestore: false } };
       }
       assertCanUpdate(ctx, uid);
+      if (!locale && versions().isLocalized(uid)) {
+        // without it, the versions of all languages would be mixed
+        throw new errors.ValidationError('locale is required for a translated content type');
+      }
 
       const found = await versions().list({ uid, documentId, locale });
       return {

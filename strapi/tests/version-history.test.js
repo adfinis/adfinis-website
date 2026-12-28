@@ -485,6 +485,11 @@ describe('the admin api', () => {
       await api(adminToken).get(`/versions?documentId=${documentId}`).expect(400);
     });
 
+    it('needs a language for a content type that is translated', async () => {
+      // Without it, the versions of all languages would be mixed.
+      await api(adminToken).get(`/versions?contentType=${PAGE}&documentId=${documentId}`).expect(400);
+    });
+
     it('says a page with one version cannot be restored', async () => {
       const { body } = await api(adminToken).get(listPath()).expect(200);
 

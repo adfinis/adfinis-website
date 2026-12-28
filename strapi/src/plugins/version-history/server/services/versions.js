@@ -57,6 +57,8 @@ const createVersionsService = ({ strapi }) => {
   };
 
   return {
+    isLocalized,
+
     isTracked(uid) {
       return config('contentTypes').includes(uid);
     },

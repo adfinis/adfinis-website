@@ -105,7 +105,7 @@ content API.
 
 | Route | Returns |
 |---|---|
-| `GET /version-history/versions?contentType=&documentId=&locale=` | The versions of a page, newest first, and whether it can be restored. |
+| `GET /version-history/versions?contentType=&documentId=&locale=` | The versions of a page in one language, newest first, and whether it can be restored. `locale` is required for a translated content type. |
 | `GET /version-history/versions/:id` | One version with its snapshot. |
 
 **Permissions.** The plugin has no permissions of its own. A user who may
