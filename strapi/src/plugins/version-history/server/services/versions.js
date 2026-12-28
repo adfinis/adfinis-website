@@ -149,6 +149,49 @@ const createVersionsService = ({ strapi }) => {
       return { documentId, locale, dropped };
     },
 
+    /**
+     * Proof of concept. Gives every live page that has no version yet a
+     * version 1, so the content at the moment of the backfill is the base
+     * every later change is compared with.
+     *
+     * Safe to run again: a page that has versions is skipped. One page that
+     * fails does not stop the others. With `dryRun` nothing is stored and
+     * the report tells what would be created.
+     */
+    async backfill({ dryRun = false } = {}) {
+      const report = { dryRun, created: 0, skipped: 0, failed: [], byContentType: {} };
+
+      for (const uid of config('contentTypes')) {
+        if (!getModel(uid)) continue;
+
+        const live = await strapi.db.query(uid).findMany({
+          where: { publishedAt: { $notNull: true } },
+          select: ['documentId', 'locale'],
+        });
+        const counts = { live: live.length, created: 0, skipped: 0, failed: 0 };
+        report.byContentType[uid] = counts;
+
+        // One page at a time: each needs a deep read of all its sections.
+        for (const { documentId, locale } of live) {
+          try {
+            if (await this.hasVersions({ uid, documentId, locale })) {
+              counts.skipped += 1;
+            } else {
+              if (!dryRun) await this.capture({ uid, documentId, locale, user: null });
+              counts.created += 1;
+            }
+          } catch (error) {
+            counts.failed += 1;
+            report.failed.push({ uid, documentId, locale, error: error.message });
+          }
+        }
+
+        report.created += counts.created;
+        report.skipped += counts.skipped;
+      }
+      return report;
+    },
+
     async hasVersions({ uid, documentId, locale }) {
       return (await versions().count({ where: scopeOf({ uid, documentId, locale }) })) > 0;
     },

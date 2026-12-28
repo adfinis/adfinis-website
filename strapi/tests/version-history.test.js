@@ -572,3 +572,139 @@ describe('the admin api', () => {
     });
   });
 });
+
+/**
+ * Proof of concept: give every page that is already live a version 1, in
+ * one go. Without it, a page only gets its first version the next time it
+ * is published.
+ */
+describe('backfill', () => {
+  const allVersions = () => strapi.db.query(VERSION);
+  /** Puts the database in the state of a site where the plugin was just installed. */
+  const forgetAllVersions = () => allVersions().deleteMany({ where: {} });
+
+  it('stores version 1 for a live page that has no version, with its sections', async () => {
+    const tag = await tagBySlug('kubernetes');
+    const data = pageData({ sections: [carousel('Latest news', [tag.documentId])] });
+    const { documentId } = await pages().create({ data, status: 'published' });
+    await forgetAllVersions();
+
+    await versions().backfill();
+
+    const [version, ...others] = await versionsOf(documentId);
+    expect(others).toHaveLength(0);
+    expect(version.versionNumber).toBe(1);
+    expect(version.authorName).toBeNull();
+    expect(version.snapshot.metadata_title).toBe(data.metadata_title);
+    expect(version.snapshot.sections[0]).toMatchObject({
+      __component: 'sections.filtered-carousel',
+      title: 'Latest news',
+      tags: [{ documentId: tag.documentId, label: 'Kubernetes' }],
+    });
+  });
+
+  it('stores the live content, not a newer draft', async () => {
+    const { documentId } = await pages().create({
+      data: pageData({ metadata_title: 'Live title' }),
+      status: 'published',
+    });
+    await pages().update({ documentId, data: { metadata_title: 'Draft title' } });
+    await forgetAllVersions();
+
+    await versions().backfill();
+
+    const [version] = await versionsOf(documentId);
+    expect(version.snapshot.metadata_title).toBe('Live title');
+  });
+
+  it('stores one version for every language that is live', async () => {
+    await ensureDutch();
+    const { documentId } = await pages().create({ data: pageData(), locale: 'en' });
+    await pages().update({ documentId, locale: 'nl', data: pageData() });
+    await pages().publish({ documentId, locale: '*' });
+    await forgetAllVersions();
+
+    await versions().backfill();
+
+    expect(await versionsOf(documentId, 'en')).toHaveLength(1);
+    expect(await versionsOf(documentId, 'nl')).toHaveLength(1);
+  });
+
+  it('skips a page that was never published', async () => {
+    const { documentId } = await pages().create({ data: pageData() });
+    await forgetAllVersions();
+
+    await versions().backfill();
+
+    expect(await versionsOf(documentId)).toHaveLength(0);
+  });
+
+  it('leaves a page alone that already has versions', async () => {
+    const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+    await pages().update({ documentId, data: { metadata_title: 'Second' }, status: 'published' });
+
+    await versions().backfill();
+
+    const found = await versionsOf(documentId);
+    expect(found.map((version) => version.versionNumber)).toEqual([2, 1]);
+  });
+
+  it('covers every content type in the config, and no other', async () => {
+    await forgetAllVersions();
+
+    await versions().backfill();
+
+    const stored = await allVersions().findMany({ select: ['contentType'] });
+    const types = [...new Set(stored.map((version) => version.contentType))].sort();
+    // the seed has live pages of these four types
+    expect(types).toEqual([
+      'api::event-page.event-page',
+      'api::news-page.news-page',
+      'api::page-case-study.page-case-study',
+      'api::page.page',
+    ]);
+  });
+
+  it('reports what it did, and does nothing the second time', async () => {
+    await forgetAllVersions();
+    const live = await strapi.db.query(PAGE).count({ where: { publishedAt: { $notNull: true } } });
+
+    const first = await versions().backfill();
+    const second = await versions().backfill();
+
+    expect(first.byContentType[PAGE]).toEqual({ live, created: live, skipped: 0, failed: 0 });
+    expect(first.created).toBe(await allVersions().count());
+    expect(first.failed).toEqual([]);
+    expect(second.created).toBe(0);
+    expect(second.byContentType[PAGE]).toEqual({ live, created: 0, skipped: live, failed: 0 });
+  });
+
+  it('can report what it would do without storing anything', async () => {
+    await forgetAllVersions();
+
+    const report = await versions().backfill({ dryRun: true });
+
+    expect(report.created).toBeGreaterThan(0);
+    expect(report.dryRun).toBe(true);
+    expect(await allVersions().count()).toBe(0);
+  });
+
+  it('goes on with the other pages when one page fails', async () => {
+    await forgetAllVersions();
+    const capture = versions().capture;
+    let calls = 0;
+    jest.spyOn(versions(), 'capture').mockImplementation((args) => {
+      calls += 1;
+      if (calls === 1) throw new Error('this page cannot be read');
+      return capture(args);
+    });
+
+    const report = await versions().backfill();
+    jest.restoreAllMocks();
+
+    expect(report.failed).toHaveLength(1);
+    expect(report.failed[0]).toMatchObject({ error: 'this page cannot be read' });
+    expect(report.created).toBe((await allVersions().count()));
+    expect(report.created).toBeGreaterThan(0);
+  });
+});
