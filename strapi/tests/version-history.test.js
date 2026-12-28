@@ -366,3 +366,138 @@ describe('restoring a version', () => {
     expect((await publishedOf(documentId)).internal_name).toBe('renamed-page');
   });
 });
+
+describe('the admin api', () => {
+  let adminToken;
+  let readerToken;
+  let documentId;
+
+  const api = (token) => {
+    const call = (method) => (path) => {
+      const sent = request(strapi.server.httpServer)[method](`/version-history${path}`);
+      return token ? sent.set('Authorization', `Bearer ${token}`) : sent;
+    };
+    return { get: call('get'), post: call('post') };
+  };
+  const listPath = (id = documentId, uid = PAGE) =>
+    `/versions?contentType=${uid}&documentId=${id}&locale=en`;
+
+  beforeAll(async () => {
+    adminToken = await loginAs(await superAdmin());
+
+    // A role that may read pages, but not change them.
+    const reader = await strapi
+      .service('admin::role')
+      .create({ name: 'Reader', description: 'Reads pages' });
+    await strapi.service('admin::role').assignPermissions(reader.id, [
+      {
+        action: 'plugin::content-manager.explorer.read',
+        subject: PAGE,
+        properties: { fields: Object.keys(strapi.getModel(PAGE).attributes), locales: ['en'] },
+        conditions: [],
+      },
+    ]);
+    readerToken = await loginAs(reader);
+
+    ({ documentId } = await pages().create({
+      data: pageData({ metadata_title: 'First' }),
+      status: 'published',
+    }));
+  });
+
+  describe('listing versions', () => {
+    it('needs a logged in admin user', async () => {
+      await api().get(listPath()).expect(401);
+    });
+
+    it('is refused for a user who may not update the content type', async () => {
+      await api(readerToken).get(listPath()).expect(403);
+    });
+
+    it('needs a content type and a document', async () => {
+      await api(adminToken).get('/versions?contentType=api::page.page').expect(400);
+      await api(adminToken).get(`/versions?documentId=${documentId}`).expect(400);
+    });
+
+    it('says a page with one version cannot be restored', async () => {
+      const { body } = await api(adminToken).get(listPath()).expect(200);
+
+      expect(body.data).toHaveLength(1);
+      expect(body.meta).toEqual({ tracked: true, currentVersionNumber: 1, canRestore: false });
+    });
+
+    it('returns the versions newest first and marks the current one', async () => {
+      await pages().update({ documentId, data: { metadata_title: 'Second' }, status: 'published' });
+
+      const { body } = await api(adminToken).get(listPath()).expect(200);
+
+      expect(body.data.map((version) => [version.versionNumber, version.isCurrent])).toEqual([
+        [2, true],
+        [1, false],
+      ]);
+      expect(Object.keys(body.data[0]).sort()).toEqual(
+        ['authorName', 'createdAt', 'id', 'isCurrent', 'versionNumber'].sort()
+      );
+      expect(body.meta).toEqual({ tracked: true, currentVersionNumber: 2, canRestore: true });
+    });
+
+    it('says so when the content type has no version history', async () => {
+      const tag = await tagBySlug('kubernetes');
+
+      const { body } = await api(adminToken).get(listPath(tag.documentId, TAG)).expect(200);
+
+      expect(body).toEqual({
+        data: [],
+        meta: { tracked: false, currentVersionNumber: null, canRestore: false },
+      });
+    });
+
+    it('returns nothing for a page that was never published', async () => {
+      const draft = await pages().create({ data: pageData() });
+
+      const { body } = await api(adminToken).get(listPath(draft.documentId)).expect(200);
+
+      expect(body).toEqual({
+        data: [],
+        meta: { tracked: true, currentVersionNumber: null, canRestore: false },
+      });
+    });
+  });
+
+  describe('reading one version', () => {
+    const firstVersion = async () => (await versionsOf(documentId)).at(-1);
+
+    it('needs a logged in admin user', async () => {
+      const { id } = await firstVersion();
+
+      await api().get(`/versions/${id}`).expect(401);
+    });
+
+    it('is refused for a user who may not update the content type', async () => {
+      const { id } = await firstVersion();
+
+      await api(readerToken).get(`/versions/${id}`).expect(403);
+    });
+
+    it('returns the version with its content', async () => {
+      const { id } = await firstVersion();
+
+      const { body } = await api(adminToken).get(`/versions/${id}`).expect(200);
+
+      expect(body.data).toMatchObject({
+        id,
+        versionNumber: 1,
+        isCurrent: false,
+        authorName: null,
+        contentType: PAGE,
+        relatedDocumentId: documentId,
+        locale: 'en',
+      });
+      expect(body.data.snapshot.metadata_title).toBe('First');
+    });
+
+    it('answers 404 for a version that does not exist', async () => {
+      await api(adminToken).get('/versions/999999').expect(404);
+    });
+  });
+});
