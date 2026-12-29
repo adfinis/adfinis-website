@@ -593,6 +593,84 @@ describe('the admin api', () => {
       await api(adminToken).get('/versions/999999').expect(404);
     });
   });
+
+  describe('the changes of a version', () => {
+    it('are the differences with the version before it', async () => {
+      const [second] = await versionsOf(documentId);
+
+      const { body } = await api(adminToken).get(`/versions/${second.id}`).expect(200);
+
+      expect(body.data.isInitial).toBe(false);
+      expect(body.data.changes).toEqual([
+        {
+          path: 'metadata_title',
+          label: 'metadata_title',
+          kind: 'changed',
+          before: 'First',
+          after: 'Second',
+        },
+      ]);
+    });
+
+    it('are empty for the first version, which is marked as the initial one', async () => {
+      const first = (await versionsOf(documentId)).at(-1);
+
+      const { body } = await api(adminToken).get(`/versions/${first.id}`).expect(200);
+
+      expect(body.data.isInitial).toBe(true);
+      expect(body.data.changes).toEqual([]);
+    });
+
+    it('come with the full content for the first version, as there is nothing to compare with', async () => {
+      const first = (await versionsOf(documentId)).at(-1);
+
+      const { body } = await api(adminToken).get(`/versions/${first.id}`).expect(200);
+
+      expect(body.data.content).toContainEqual({
+        path: 'metadata_title',
+        label: 'metadata_title',
+        kind: 'added',
+        before: null,
+        after: 'First',
+      });
+    });
+
+    it('come without the full content for later versions', async () => {
+      const [second] = await versionsOf(documentId);
+
+      const { body } = await api(adminToken).get(`/versions/${second.id}`).expect(200);
+
+      expect(body.data.content).toBeNull();
+    });
+  });
+
+  describe('restoring through the api', () => {
+    const restorePath = async () => `/versions/${(await versionsOf(documentId)).at(-1).id}/restore`;
+    const titleOf = async (status) =>
+      (await pages().findOne({ documentId, status })).metadata_title;
+
+    it('needs a logged in admin user', async () => {
+      await api().post(await restorePath()).expect(401);
+    });
+
+    it('is refused for a user who may not update the content type', async () => {
+      await api(readerToken).post(await restorePath()).expect(403);
+
+      expect(await titleOf('draft')).toBe('Second');
+    });
+
+    it('answers 404 for a version that does not exist', async () => {
+      await api(adminToken).post('/versions/999999/restore').expect(404);
+    });
+
+    it('puts the version in the draft and leaves the published page alone', async () => {
+      const { body } = await api(adminToken).post(await restorePath()).expect(200);
+
+      expect(body).toEqual({ data: { documentId, locale: 'en', dropped: [] } });
+      expect(await titleOf('draft')).toBe('First');
+      expect(await titleOf('published')).toBe('Second');
+    });
+  });
 });
 
 /**

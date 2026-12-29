@@ -137,6 +137,21 @@ const createVersionsService = ({ strapi }) => {
       });
     },
 
+    /** The version just before this one, or null for the first. */
+    previousOf(version) {
+      return versions().findOne({
+        where: {
+          ...scopeOf({
+            uid: version.contentType,
+            documentId: version.relatedDocumentId,
+            locale: version.locale,
+          }),
+          versionNumber: { $lt: version.versionNumber },
+        },
+        orderBy: { versionNumber: 'desc' },
+      });
+    },
+
     /**
      * Copies the content of a version into the draft of its page.
      * The published page does not change and no version is added: that

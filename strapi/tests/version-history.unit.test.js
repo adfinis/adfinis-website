@@ -261,3 +261,229 @@ describe('snapshotToData', () => {
     ]);
   });
 });
+
+describe('diffSnapshots', () => {
+  const { diffSnapshots } = require('../src/plugins/version-history/server/diff');
+
+  const text = (body) => ({ __component: 'sections.text', body });
+  const news = (title, tags = []) => ({
+    __component: 'sections.carousel',
+    title,
+    tags,
+    links: [],
+  });
+  const tag = (name) => ({ documentId: `${name}-doc`, label: name });
+
+  it('finds nothing between two equal snapshots', () => {
+    const page = { title: 'Home', sections: [text('Hello')] };
+
+    expect(diffSnapshots(page, { ...page })).toEqual([]);
+  });
+
+  it('finds nothing for the first version, which has nothing before it', () => {
+    expect(diffSnapshots(null, { title: 'Home' })).toEqual([]);
+  });
+
+  it('shows a changed field with its old and new value', () => {
+    expect(diffSnapshots({ title: 'Old', slug: 'home' }, { title: 'New', slug: 'home' })).toEqual([
+      { path: 'title', label: 'title', kind: 'changed', before: 'Old', after: 'New' },
+    ]);
+  });
+
+  it('shows a field that got its first value as added, and an emptied one as removed', () => {
+    const changes = diffSnapshots({ intro: null, note: 'x' }, { intro: 'Hi', note: null });
+
+    expect(changes).toEqual([
+      { path: 'intro', label: 'intro', kind: 'added', before: null, after: 'Hi' },
+      { path: 'note', label: 'note', kind: 'removed', before: 'x', after: null },
+    ]);
+  });
+
+  it('shows numbers and booleans as text', () => {
+    const changes = diffSnapshots({ limit: 3, visible: true }, { limit: 5, visible: false });
+
+    expect(changes.map((change) => [change.before, change.after])).toEqual([
+      ['3', '5'],
+      ['true', 'false'],
+    ]);
+  });
+
+  it('shows changed links by their labels', () => {
+    const changes = diffSnapshots(
+      { tags: [tag('Red Hat')] },
+      { tags: [tag('Red Hat'), tag('Kubernetes')] }
+    );
+
+    expect(changes).toEqual([
+      {
+        path: 'tags',
+        label: 'tags',
+        kind: 'changed',
+        before: 'Red Hat',
+        after: 'Red Hat, Kubernetes',
+      },
+    ]);
+  });
+
+  it('ignores a link whose label changed but still points to the same entry', () => {
+    const before = { hero: [{ documentId: 'hero-doc', label: 'Hero' }] };
+    const after = { hero: [{ documentId: 'hero-doc', label: 'Hero renamed' }] };
+
+    expect(diffSnapshots(before, after)).toEqual([]);
+  });
+
+  it('shows a changed file by its name', () => {
+    const changes = diffSnapshots(
+      { image: { id: 1, name: 'old.png', url: '/old.png' } },
+      { image: { id: 2, name: 'new.png', url: '/new.png' } }
+    );
+
+    expect(changes).toEqual([
+      { path: 'image', label: 'image', kind: 'changed', before: 'old.png', after: 'new.png' },
+    ]);
+  });
+
+  it('shows a section added at the end', () => {
+    const changes = diffSnapshots(
+      { sections: [text('Hello')] },
+      { sections: [text('Hello'), news('Latest news')] }
+    );
+
+    expect(changes).toEqual([
+      {
+        path: 'sections.1',
+        label: 'sections > 2 (carousel)',
+        kind: 'added',
+        before: null,
+        after: 'Latest news',
+      },
+    ]);
+  });
+
+  it('shows a removed section', () => {
+    const changes = diffSnapshots(
+      { sections: [text('Hello'), news('Latest news')] },
+      { sections: [text('Hello')] }
+    );
+
+    expect(changes).toEqual([
+      {
+        path: 'sections.1',
+        label: 'sections > 2 (carousel)',
+        kind: 'removed',
+        before: 'Latest news',
+        after: null,
+      },
+    ]);
+  });
+
+  it('shows a section replaced by another kind as one removed and one added', () => {
+    const changes = diffSnapshots({ sections: [text('Hello')] }, { sections: [news('News')] });
+
+    expect(changes.map((change) => [change.label, change.kind])).toEqual([
+      ['sections > 1 (text)', 'removed'],
+      ['sections > 1 (carousel)', 'added'],
+    ]);
+  });
+
+  it('shows a changed field inside a section with the way to it', () => {
+    const changes = diffSnapshots(
+      { sections: [text('Hello'), news('Old', [tag('Red Hat')])] },
+      { sections: [text('Hello'), news('New', [tag('Red Hat')])] }
+    );
+
+    expect(changes).toEqual([
+      {
+        path: 'sections.1.title',
+        label: 'sections > 2 (carousel) > title',
+        kind: 'changed',
+        before: 'Old',
+        after: 'New',
+      },
+    ]);
+  });
+
+  it('looks inside single and repeated components', () => {
+    const changes = diffSnapshots(
+      { seo: { description: 'Old' }, links: [{ url: 'a' }, { url: 'b' }] },
+      { seo: { description: 'New' }, links: [{ url: 'a' }, { url: 'c' }] }
+    );
+
+    expect(changes.map((change) => [change.path, change.label])).toEqual([
+      ['seo.description', 'seo > description'],
+      ['links.1.url', 'links > 2 > url'],
+    ]);
+  });
+
+  it('shows a component that was filled in or emptied as a whole', () => {
+    const changes = diffSnapshots({ seo: null, cta: { label: 'Go' } }, { seo: { description: 'x' }, cta: null });
+
+    expect(changes.map((change) => [change.path, change.kind])).toEqual([
+      ['seo', 'added'],
+      ['cta', 'removed'],
+    ]);
+  });
+
+  it('shows a field that only one of the versions has', () => {
+    const changes = diffSnapshots({ old_field: 'x' }, { new_field: 'y' });
+
+    expect(changes.map((change) => [change.path, change.kind])).toEqual([
+      ['new_field', 'added'],
+      ['old_field', 'removed'],
+    ]);
+  });
+});
+
+describe('listContent', () => {
+  const { listContent } = require('../src/plugins/version-history/server/diff');
+
+  it('lists every filled field of a snapshot, also inside components and sections', () => {
+    const content = listContent({
+      title: 'Home',
+      intro: null,
+      limit: 3,
+      hero: [{ documentId: 'hero-doc', label: 'Hero A' }],
+      image: { id: 3, name: 'a.png', url: '/a.png' },
+      seo: { description: 'About us', keywords: '' },
+      sections: [
+        { __component: 'sections.text', body: 'Hello' },
+        {
+          __component: 'sections.carousel',
+          title: 'News',
+          tags: [{ documentId: 'tag-doc', label: 'Kubernetes' }],
+          links: [{ url: 'https://example.org' }],
+        },
+      ],
+    });
+
+    expect(content.map((field) => [field.label, field.after])).toEqual([
+      ['title', 'Home'],
+      ['limit', '3'],
+      ['hero', 'Hero A'],
+      ['image', 'a.png'],
+      ['seo > description', 'About us'],
+      ['sections > 1 (text) > body', 'Hello'],
+      ['sections > 2 (carousel) > title', 'News'],
+      ['sections > 2 (carousel) > tags', 'Kubernetes'],
+      ['sections > 2 (carousel) > links > 1 > url', 'https://example.org'],
+    ]);
+  });
+
+  it('gives every field the shape of an added change', () => {
+    expect(listContent({ title: 'Home' })).toEqual([
+      { path: 'title', label: 'title', kind: 'added', before: null, after: 'Home' },
+    ]);
+  });
+
+  it('keeps a section that has no filled field of its own', () => {
+    const content = listContent({ sections: [{ __component: 'sections.divider' }] });
+
+    expect(content).toEqual([
+      { path: 'sections.0', label: 'sections > 1 (divider)', kind: 'added', before: null, after: null },
+    ]);
+  });
+
+  it('is empty for an empty snapshot', () => {
+    expect(listContent({ title: null, sections: [] })).toEqual([]);
+  });
+});

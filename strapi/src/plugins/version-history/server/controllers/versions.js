@@ -1,6 +1,7 @@
 'use strict';
 
 const { errors } = require('@strapi/utils');
+const { diffSnapshots, listContent } = require('../diff');
 
 const createVersionsController = ({ strapi }) => {
   const versions = () => strapi.plugin('version-history').service('versions');
@@ -60,6 +61,7 @@ const createVersionsController = ({ strapi }) => {
     async findOne(ctx) {
       const version = await versionFor(ctx);
       const [current] = await versions().list(scopeOf(version));
+      const previous = await versions().previousOf(version);
 
       return {
         data: {
@@ -72,8 +74,19 @@ const createVersionsController = ({ strapi }) => {
           relatedDocumentId: version.relatedDocumentId,
           locale: version.locale,
           snapshot: version.snapshot,
+          // what this version changed, compared with the one before it
+          isInitial: !previous,
+          changes: diffSnapshots(previous?.snapshot ?? null, version.snapshot),
+          // a first version has nothing to compare with: list all it contains
+          content: previous ? null : listContent(version.snapshot),
         },
       };
+    },
+
+    async restore(ctx) {
+      const version = await versionFor(ctx);
+
+      return { data: await versions().restore(version.id) };
     },
   };
 };
