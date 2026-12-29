@@ -112,7 +112,7 @@ const BackfillReport = ({ report, names }) => {
 };
 
 /**
- * Proof of concept. Settings > Version History:
+ * Proof of concept. Settings > Versioning settings:
  * - choose which content types get version history
  * - give live pages that have no version yet their version 1 (backfill)
  */
@@ -190,10 +190,10 @@ const SettingsPage = () => {
 
   return (
     <Page.Main aria-busy={isSaving || isBackfilling}>
-      <Page.Title>Settings - Version History</Page.Title>
+      <Page.Title>Settings - Versioning settings</Page.Title>
       <form onSubmit={save}>
         <Layouts.Header
-          title="Version History"
+          title="Versioning settings"
           subtitle="Choose which content gets a version at every publication"
           primaryAction={
             <Button type="submit" startIcon={<Check />} disabled={!isChanged} loading={isSaving}>

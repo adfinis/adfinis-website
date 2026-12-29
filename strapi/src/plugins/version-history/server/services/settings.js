@@ -9,7 +9,7 @@ const KEY = 'settings';
 /**
  * Proof of concept. Which content types get version history.
  *
- * This is chosen in the admin, under Settings > Version History, for any
+ * This is chosen in the admin, under Settings > Versioning settings, for any
  * single or collection type of the project that has draft and publish.
  * Nothing is versioned until a
  * content type is switched on there.

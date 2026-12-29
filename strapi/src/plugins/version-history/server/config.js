@@ -7,7 +7,7 @@ module.exports = {
   },
   validator(config) {
     // Which content types are versioned is not config: it is chosen in the
-    // admin, under Settings > Version History.
+    // admin, under Settings > Versioning settings.
     const { maxVersions } = config;
     if (maxVersions !== null && !(Number.isInteger(maxVersions) && maxVersions > 0)) {
       throw new Error('maxVersions must be null or a whole number above 0');

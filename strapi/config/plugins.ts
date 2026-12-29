@@ -33,7 +33,7 @@ export default ({ env }) => ({
     resolve: "./src/plugins/version-history",
     config: {
       // Which content types are versioned is chosen in the admin, under
-      // Settings > Version History.
+      // Settings > Versioning settings.
       // null keeps every version
       maxVersions: null,
     },

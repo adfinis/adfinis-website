@@ -100,7 +100,8 @@ draft of that page and language. Good to know:
 
 ## Settings page (proof of concept)
 
-**Settings > Version History** in the admin has two parts.
+**Settings > Versioning settings** in the admin, under *Global settings*,
+has two parts.
 
 **Content types.** Two tabs, *Collection Types* and *Single Types*, laid
 out like the permissions of a role. Every content type of the project that
