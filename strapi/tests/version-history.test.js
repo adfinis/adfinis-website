@@ -7,8 +7,22 @@ const VERSION = 'plugin::version-history.version';
 const PAGE = 'api::page.page';
 const TAG = 'api::tag.tag';
 
+const FOOTER = 'api::footer.footer';
+
+/** Switched on for these tests. Nothing is versioned until it is switched on. */
+const TRACKED = [
+  PAGE,
+  'api::page-case-study.page-case-study',
+  'api::event-page.event-page',
+  'api::news-page.news-page',
+  'api::page-partner-and-product.page-partner-and-product',
+  'api::solutions-page.solutions-page',
+  'api::blog-page.blog-page',
+];
+
 beforeAll(async () => {
   await setupStrapi();
+  await strapi.plugin('version-history').service('settings').update({ contentTypes: TRACKED });
 });
 
 afterAll(async () => {
@@ -81,8 +95,8 @@ describe('plugin', () => {
     expect(strapi.getModel(VERSION).collectionName).toBe('version_history_versions');
 
     const config = strapi.config.get('plugin::version-history');
-    expect(config.contentTypes).toHaveLength(7);
-    expect(config.contentTypes).toContain('api::blog-page.blog-page');
+    // which content types are versioned is a setting in the admin, not config
+    expect(config.contentTypes).toBeUndefined();
     expect(config.maxVersions).toBeNull();
   });
 });
@@ -715,14 +729,21 @@ describe('backfill', () => {
  */
 describe('settings', () => {
   const settings = () => strapi.plugin('version-history').service('settings');
-  const configured = () => strapi.config.get('plugin::version-history.contentTypes');
-  const without = (uid) => configured().filter((tracked) => tracked !== uid);
+  const without = (uid) => TRACKED.filter((tracked) => tracked !== uid);
+  const store = () => strapi.store({ type: 'plugin', name: 'version-history' });
 
-  afterEach(() => settings().reset());
+  afterEach(() => settings().update({ contentTypes: TRACKED }));
 
   describe('which content types are versioned', () => {
-    it('starts with the list from config/plugins.ts', () => {
-      expect(settings().trackedContentTypes()).toEqual(configured());
+    it('starts with nothing switched on', async () => {
+      // the state of a site where the plugin was just installed
+      await store().delete({ key: 'settings' });
+      await settings().load();
+
+      expect(settings().trackedContentTypes()).toEqual([]);
+
+      const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+      expect(await versionsOf(documentId)).toHaveLength(0);
     });
 
     it('can be changed and is remembered', async () => {
@@ -739,21 +760,61 @@ describe('settings', () => {
 
       const available = await settings().available();
 
-      expect(available).toContainEqual({ uid: PAGE, displayName: 'Page', enabled: true });
+      expect(available).toContainEqual({
+        uid: PAGE,
+        displayName: 'Page',
+        kind: 'collectionType',
+        versionable: true,
+        enabled: true,
+      });
       expect(available).toContainEqual({
         uid: 'api::news-page.news-page',
         displayName: 'Page News',
+        kind: 'collectionType',
+        versionable: true,
         enabled: false,
       });
       // plugin and admin types are not offered
       expect(available.every((type) => type.uid.startsWith('api::'))).toBe(true);
     });
 
+    it('lists single types too', async () => {
+      expect(await settings().available()).toContainEqual({
+        uid: FOOTER,
+        displayName: 'Footer',
+        kind: 'singleType',
+        versionable: true,
+        enabled: false,
+      });
+    });
+
+    it('lists every content type of the project, none is left out', async () => {
+      const own = Object.keys(strapi.contentTypes).filter((uid) => uid.startsWith('api::'));
+
+      const available = await settings().available();
+
+      expect(available.map((type) => type.uid).sort()).toEqual(own.sort());
+    });
+
+    it('marks a content type without draft and publish as not versionable', async () => {
+      // a version is stored at publication, and a restore goes into the draft
+      expect(await settings().available()).toContainEqual({
+        uid: TAG,
+        displayName: 'Tag',
+        kind: 'collectionType',
+        versionable: false,
+        enabled: false,
+      });
+      await expect(settings().update({ contentTypes: [TAG] })).rejects.toThrow(
+        'api::tag.tag cannot have version history'
+      );
+    });
+
     it('refuses a content type that does not exist', async () => {
       await expect(settings().update({ contentTypes: ['api::nope.nope'] })).rejects.toThrow(
         'api::nope.nope cannot have version history'
       );
-      expect(settings().trackedContentTypes()).toEqual(configured());
+      expect(settings().trackedContentTypes()).toEqual(TRACKED);
     });
 
     it('stops storing versions for a content type that is switched off', async () => {
@@ -767,7 +828,7 @@ describe('settings', () => {
     it('stores versions again once it is switched back on', async () => {
       await settings().update({ contentTypes: without(PAGE) });
       const { documentId } = await pages().create({ data: pageData(), status: 'published' });
-      await settings().update({ contentTypes: configured() });
+      await settings().update({ contentTypes: TRACKED });
 
       await pages().update({ documentId, data: { metadata_title: 'Changed' }, status: 'published' });
 
@@ -828,6 +889,8 @@ describe('settings', () => {
       expect(body.data.contentTypes).toContainEqual({
         uid: PAGE,
         displayName: 'Page',
+        kind: 'collectionType',
+        versionable: true,
         enabled: true,
       });
     });
@@ -838,7 +901,7 @@ describe('settings', () => {
         .expect(200);
 
       expect(body.data.contentTypes.filter((type) => type.enabled)).toEqual([
-        { uid: PAGE, displayName: 'Page', enabled: true },
+        { uid: PAGE, displayName: 'Page', kind: 'collectionType', versionable: true, enabled: true },
       ]);
       expect(settings().trackedContentTypes()).toEqual([PAGE]);
     });
@@ -864,5 +927,77 @@ describe('settings', () => {
       const again = await call('post', '/backfill', adminToken).expect(200);
       expect(again.body.data.created).toBe(0);
     });
+  });
+});
+
+/** Proof of concept: version history for a single type, switched on in the settings. */
+describe('a single type', () => {
+  const settings = () => strapi.plugin('version-history').service('settings');
+  const footer = () => strapi.documents(FOOTER);
+  const footerVersions = async (documentId) => {
+    const found = await versions().list({ uid: FOOTER, documentId, locale: 'en' });
+    return Promise.all(found.map((version) => versions().findOne(version.id)));
+  };
+  /** Publishes the footer with this description. Returns its documentId. */
+  const publishFooter = async (description) => {
+    const existing = await footer().findFirst({ locale: 'en' });
+    const saved = existing
+      ? await footer().update({ documentId: existing.documentId, locale: 'en', data: { description }, status: 'published' })
+      : await footer().create({ locale: 'en', data: { description }, status: 'published' });
+    return saved.documentId;
+  };
+
+  beforeAll(() => settings().update({ contentTypes: [...TRACKED, FOOTER] }));
+  afterAll(() => settings().update({ contentTypes: TRACKED }));
+
+  it('gets a version at every publication', async () => {
+    const documentId = await publishFooter('First footer');
+    await strapi.db.query(VERSION).deleteMany({ where: { contentType: FOOTER } });
+
+    await publishFooter('Second footer');
+    await publishFooter('Third footer');
+
+    const found = await footerVersions(documentId);
+    // the footer that was live before is kept as version 1
+    expect(found.map((version) => version.snapshot.description)).toEqual([
+      'Third footer',
+      'Second footer',
+      'First footer',
+    ]);
+  });
+
+  it('can be restored into the draft', async () => {
+    const documentId = await publishFooter('Footer to go back to');
+    await publishFooter('Newer footer');
+    const [, older] = await footerVersions(documentId);
+
+    await versions().restore(older.id);
+
+    expect((await footer().findFirst({ locale: 'en', status: 'draft' })).description).toBe('Footer to go back to');
+    expect((await footer().findFirst({ locale: 'en', status: 'published' })).description).toBe('Newer footer');
+  });
+
+  it('is covered by the backfill', async () => {
+    const documentId = await publishFooter('Live footer');
+    await strapi.db.query(VERSION).deleteMany({ where: { contentType: FOOTER } });
+
+    const report = await versions().backfill();
+
+    expect(report.byContentType[FOOTER]).toMatchObject({ created: 1, failed: 0 });
+    expect(await footerVersions(documentId)).toHaveLength(1);
+  });
+
+  it('has its versions listed by the admin api', async () => {
+    const documentId = await publishFooter('Listed footer');
+    const token = await loginAs(await superAdmin());
+
+    const { body } = await request(strapi.server.httpServer)
+      .get('/version-history/versions')
+      .query({ contentType: FOOTER, documentId, locale: 'en' })
+      .set('Authorization', `Bearer ${token}`)
+      .expect(200);
+
+    expect(body.meta.tracked).toBe(true);
+    expect(body.data.length).toBeGreaterThan(0);
   });
 });

@@ -32,16 +32,8 @@ export default ({ env }) => ({
     enabled: true,
     resolve: "./src/plugins/version-history",
     config: {
-      // Every publication of these content types is kept as a restorable version.
-      contentTypes: [
-        "api::page.page",
-        "api::page-case-study.page-case-study",
-        "api::event-page.event-page",
-        "api::news-page.news-page",
-        "api::page-partner-and-product.page-partner-and-product",
-        "api::solutions-page.solutions-page",
-        "api::blog-page.blog-page",
-      ],
+      // Which content types are versioned is chosen in the admin, under
+      // Settings > Version History.
       // null keeps every version
       maxVersions: null,
     },

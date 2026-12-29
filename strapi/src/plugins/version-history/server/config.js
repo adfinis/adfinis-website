@@ -2,16 +2,13 @@
 
 module.exports = {
   default: {
-    // uids of the content types that get a version on every publication
-    contentTypes: [],
     // null keeps every version; a number keeps only the newest ones
     maxVersions: null,
   },
   validator(config) {
-    const { contentTypes, maxVersions } = config;
-    if (!Array.isArray(contentTypes) || contentTypes.some((uid) => typeof uid !== 'string')) {
-      throw new Error('contentTypes must be a list of content type uids');
-    }
+    // Which content types are versioned is not config: it is chosen in the
+    // admin, under Settings > Version History.
+    const { maxVersions } = config;
     if (maxVersions !== null && !(Number.isInteger(maxVersions) && maxVersions > 0)) {
       throw new Error('maxVersions must be null or a whole number above 0');
     }

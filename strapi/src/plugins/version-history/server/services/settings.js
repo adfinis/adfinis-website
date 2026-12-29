@@ -9,47 +9,48 @@ const KEY = 'settings';
 /**
  * Proof of concept. Which content types get version history.
  *
- * The list starts as `contentTypes` in config/plugins.ts. Once it is saved
- * from the admin settings page, the saved list is used instead.
+ * This is chosen in the admin, under Settings > Version History, for any
+ * single or collection type of the project. Nothing is versioned until a
+ * content type is switched on there.
  *
- * The saved list is kept in memory, because it is asked on every document
+ * The list is kept in memory, because it is asked on every document
  * action. It is read when Strapi starts and updated when it is saved. With
  * more than one Strapi instance, the others see a change after a restart.
  */
 const createSettingsService = ({ strapi }) => {
-  /** The saved list, or null while the config list applies. */
-  let saved = null;
+  let tracked = [];
 
   const store = () => strapi.store(STORE);
-  const fromConfig = () => strapi.config.get('plugin::version-history.contentTypes');
+
+  /** The project's own content types: not those of Strapi or of plugins. */
+  const isOwn = (contentType) => contentType.uid.startsWith('api::');
 
   /**
-   * Version history hooks into publishing, so it only makes sense for the
-   * project's own collection types that have draft and publish.
+   * A version is stored when a page is published, and a restore goes into
+   * the draft. A content type without draft and publish has neither.
    */
   const canBeVersioned = (contentType) =>
-    contentType.uid.startsWith('api::') &&
-    contentType.kind === 'collectionType' &&
-    Boolean(contentType.options?.draftAndPublish);
+    isOwn(contentType) && Boolean(contentType.options?.draftAndPublish);
 
   return {
     /** Reads the saved list. Called when Strapi starts. */
     async load() {
-      saved = (await store().get({ key: KEY }))?.contentTypes ?? null;
+      tracked = (await store().get({ key: KEY }))?.contentTypes ?? [];
     },
 
     trackedContentTypes() {
-      return saved ?? fromConfig();
+      return tracked;
     },
 
-    /** Every content type that can be versioned, and whether it is now. */
+    /** Every content type of the project, and whether it is versioned now. */
     async available() {
-      const tracked = this.trackedContentTypes();
       return Object.values(strapi.contentTypes)
-        .filter(canBeVersioned)
+        .filter(isOwn)
         .map((contentType) => ({
           uid: contentType.uid,
           displayName: contentType.info.displayName,
+          kind: contentType.kind,
+          versionable: canBeVersioned(contentType),
           enabled: tracked.includes(contentType.uid),
         }))
         .sort((first, second) => first.displayName.localeCompare(second.displayName));
@@ -72,13 +73,7 @@ const createSettingsService = ({ strapi }) => {
 
       const unique = [...new Set(contentTypes)];
       await store().set({ key: KEY, value: { contentTypes: unique } });
-      saved = unique;
-    },
-
-    /** Forgets the saved list, so the list from the config applies again. */
-    async reset() {
-      await store().delete({ key: KEY });
-      saved = null;
+      tracked = unique;
     },
   };
 };
