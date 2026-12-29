@@ -103,13 +103,14 @@ draft of that page and language. Good to know:
 **Settings > Version History** in the admin has two parts.
 
 **Content types.** A switch for every collection type and single type of
-the project. Save applies it at once, without a restart or a deployment.
+the project that has draft and publish. Save applies it at once, without a
+restart or a deployment.
 
 - Nothing is switched on at the start. The choice is stored in the
   database, so every environment (local, staging, production) has its own.
-- A content type without draft and publish is listed, but cannot be
-  switched on: a version is stored at publication and restored into the
-  draft, and such a type has neither.
+- A content type without draft and publish is not listed: a version is
+  stored at publication and restored into the draft, and such a type has
+  neither. The page explains this.
 - Content types of Strapi itself and of plugins are not listed.
 - Switching a content type off stops new versions and hides the Versions
   block. Its versions are kept, and come back when it is switched on again.

@@ -10,7 +10,8 @@ const KEY = 'settings';
  * Proof of concept. Which content types get version history.
  *
  * This is chosen in the admin, under Settings > Version History, for any
- * single or collection type of the project. Nothing is versioned until a
+ * single or collection type of the project that has draft and publish.
+ * Nothing is versioned until a
  * content type is switched on there.
  *
  * The list is kept in memory, because it is asked on every document
@@ -42,15 +43,14 @@ const createSettingsService = ({ strapi }) => {
       return tracked;
     },
 
-    /** Every content type of the project, and whether it is versioned now. */
+    /** Every content type that can be versioned, and whether it is now. */
     async available() {
       return Object.values(strapi.contentTypes)
-        .filter(isOwn)
+        .filter(canBeVersioned)
         .map((contentType) => ({
           uid: contentType.uid,
           displayName: contentType.info.displayName,
           kind: contentType.kind,
-          versionable: canBeVersioned(contentType),
           enabled: tracked.includes(contentType.uid),
         }))
         .sort((first, second) => first.displayName.localeCompare(second.displayName));

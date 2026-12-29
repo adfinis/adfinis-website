@@ -764,14 +764,12 @@ describe('settings', () => {
         uid: PAGE,
         displayName: 'Page',
         kind: 'collectionType',
-        versionable: true,
         enabled: true,
       });
       expect(available).toContainEqual({
         uid: 'api::news-page.news-page',
         displayName: 'Page News',
         kind: 'collectionType',
-        versionable: true,
         enabled: false,
       });
       // plugin and admin types are not offered
@@ -783,28 +781,25 @@ describe('settings', () => {
         uid: FOOTER,
         displayName: 'Footer',
         kind: 'singleType',
-        versionable: true,
         enabled: false,
       });
     });
 
-    it('lists every content type of the project, none is left out', async () => {
-      const own = Object.keys(strapi.contentTypes).filter((uid) => uid.startsWith('api::'));
+    it('lists every content type of the project that has draft and publish, and no other', async () => {
+      const own = Object.values(strapi.contentTypes)
+        .filter((type) => type.uid.startsWith('api::') && type.options?.draftAndPublish)
+        .map((type) => type.uid);
 
       const available = await settings().available();
 
       expect(available.map((type) => type.uid).sort()).toEqual(own.sort());
     });
 
-    it('marks a content type without draft and publish as not versionable', async () => {
+    it('leaves out a content type without draft and publish, and refuses to switch it on', async () => {
       // a version is stored at publication, and a restore goes into the draft
-      expect(await settings().available()).toContainEqual({
-        uid: TAG,
-        displayName: 'Tag',
-        kind: 'collectionType',
-        versionable: false,
-        enabled: false,
-      });
+      const available = await settings().available();
+
+      expect(available.map((type) => type.uid)).not.toContain(TAG);
       await expect(settings().update({ contentTypes: [TAG] })).rejects.toThrow(
         'api::tag.tag cannot have version history'
       );
@@ -890,7 +885,6 @@ describe('settings', () => {
         uid: PAGE,
         displayName: 'Page',
         kind: 'collectionType',
-        versionable: true,
         enabled: true,
       });
     });
@@ -901,7 +895,7 @@ describe('settings', () => {
         .expect(200);
 
       expect(body.data.contentTypes.filter((type) => type.enabled)).toEqual([
-        { uid: PAGE, displayName: 'Page', kind: 'collectionType', versionable: true, enabled: true },
+        { uid: PAGE, displayName: 'Page', kind: 'collectionType', enabled: true },
       ]);
       expect(settings().trackedContentTypes()).toEqual([PAGE]);
     });

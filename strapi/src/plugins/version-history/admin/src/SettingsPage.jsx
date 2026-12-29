@@ -11,7 +11,7 @@ const KINDS = [
   { kind: 'singleType', title: 'Single types' },
 ];
 
-const Card = ({ title, description, children }) => (
+const Card = ({ title, description, note, children }) => (
   <Box background="neutral0" hasRadius shadow="filterShadow" paddingTop={6} paddingBottom={6} paddingLeft={7} paddingRight={7}>
     <Flex direction="column" alignItems="stretch" gap={4}>
       <Flex direction="column" alignItems="stretch" gap={1}>
@@ -19,6 +19,7 @@ const Card = ({ title, description, children }) => (
           {title}
         </Typography>
         <Typography textColor="neutral600">{description}</Typography>
+        {note && <Typography textColor="neutral600">{note}</Typography>}
       </Flex>
       {children}
     </Flex>
@@ -139,6 +140,7 @@ const SettingsPage = () => {
             <Card
               title="Content types"
               description="Nothing is versioned until it is switched on here. A content type that is switched on gets a new version each time one of its entries is published. Switching it off stops new versions. The versions that exist are kept."
+              note="Only content types with draft and publish are listed. A version is stored when an entry is published, and a restore is put in its draft. A content type without draft and publish has neither. To add one, turn on draft and publish for it in the Content-Type Builder."
             >
               {KINDS.map(({ kind, title }) => (
                 <Flex key={kind} direction="column" alignItems="stretch" gap={3}>
@@ -153,9 +155,7 @@ const SettingsPage = () => {
                           <Flex direction="column" alignItems="flex-start">
                             <Typography fontWeight="bold">{type.displayName}</Typography>
                             <Typography variant="pi" textColor="neutral600">
-                              {type.versionable
-                                ? type.uid
-                                : 'Not possible: this content type has no draft and publish.'}
+                              {type.uid}
                             </Typography>
                           </Flex>
                           <Switch
@@ -163,7 +163,6 @@ const SettingsPage = () => {
                             onLabel="On"
                             offLabel="Off"
                             visibleLabels
-                            disabled={!type.versionable}
                             checked={enabled.includes(type.uid)}
                             onCheckedChange={(on) => toggle(type.uid, on)}
                           />
