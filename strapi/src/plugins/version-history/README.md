@@ -147,6 +147,9 @@ npm run versions:backfill                # store the versions
   that has no version yet gets its live content stored as version 1, with
   all its components and sections. It has no author.
 - A page that already has versions is skipped, so it is safe to run again.
+- It is safe to start twice. A second start while one is running in the
+  same Strapi instance waits for that run and gets its report. Across
+  instances the database refuses a second version 1.
 - A page that was never published is skipped.
 - One page that fails does not stop the others. Failures are listed and the
   command exits with code 1.
@@ -190,6 +193,14 @@ Versions live in the plugin's own content type,
 `plugin::version-history.version` (table `version_history_versions`).
 Strapi creates the table at startup. It is hidden from the content manager
 and the content-type builder.
+
+A unique index on content type, page, language and version number makes
+sure a version number is given out once, also when two publications or two
+backfills run at the same moment. The one that comes second looks again
+and stores nothing when the content is already there. The index does not
+cover a content type that is not translated: it stores no language, and a
+database does not compare empty values. All content types of this project
+that can be versioned are translated.
 
 ## Deployment
 

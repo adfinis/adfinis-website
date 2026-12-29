@@ -4,6 +4,16 @@ const _ = require('lodash');
 const { errors } = require('@strapi/utils');
 const { buildPopulate, buildSnapshot, snapshotToData } = require('../snapshot');
 
+/** How often a version is offered again when its number was taken meanwhile. */
+const MAX_ATTEMPTS = 3;
+
+/** The unique index on the version number refused the row: Postgres, SQLite, MySQL. */
+const isNumberTaken = (error) =>
+  error?.code === '23505' ||
+  error?.code === 'ER_DUP_ENTRY' ||
+  String(error?.code).startsWith('SQLITE_CONSTRAINT') ||
+  /unique constraint/i.test(error?.message ?? '');
+
 const VERSION_UID = 'plugin::version-history.version';
 
 /** The first of these fields that has a value names a related entry. */
@@ -59,6 +69,16 @@ const createVersionsService = ({ strapi }) => {
     }
   };
 
+  /** The backfill that is running in this Strapi instance, if any. */
+  let runningBackfill = null;
+
+  /**
+   * Runs a query so that its failure does not spoil a transaction it is
+   * part of. On Postgres one failed query makes the whole transaction
+   * unusable; a savepoint keeps that to this query.
+   */
+  const onItsOwn = (work) => (strapi.db.inTransaction() ? strapi.db.savepoint(work) : work());
+
   return {
     isLocalized,
 
@@ -83,20 +103,33 @@ const createVersionsService = ({ strapi }) => {
       // through JSON, so dates compare the same before and after storing
       const snapshot = JSON.parse(JSON.stringify(buildSnapshot(entry, uid, getModel, labelOf)));
       const scope = scopeOf({ uid, documentId, locale: entry.locale });
-      const previous = await latestIn(scope);
-      if (previous && sameSnapshot(previous.snapshot, snapshot)) return null;
 
-      const version = await versions().create({
-        data: {
-          ...scope,
-          versionNumber: (previous?.versionNumber ?? 0) + 1,
-          snapshot,
-          author: user?.id ?? null,
-          authorName: user ? authorNameOf(user) : null,
-        },
-      });
-      await prune(scope);
-      return version;
+      // Someone else can store a version of the same page at the same
+      // moment: a second backfill, or a publication on another instance.
+      // The database then refuses the number that was just taken. Look
+      // again: mostly the other one stored this very content.
+      for (let attempt = 1; ; attempt += 1) {
+        const previous = await latestIn(scope);
+        if (previous && sameSnapshot(previous.snapshot, snapshot)) return null;
+
+        try {
+          const version = await onItsOwn(() =>
+            versions().create({
+              data: {
+                ...scope,
+                versionNumber: (previous?.versionNumber ?? 0) + 1,
+                snapshot,
+                author: user?.id ?? null,
+                authorName: user ? authorNameOf(user) : null,
+              },
+            })
+          );
+          await prune(scope);
+          return version;
+        } catch (error) {
+          if (!isNumberTaken(error) || attempt === MAX_ATTEMPTS) throw error;
+        }
+      }
     },
 
     /** The versions of one page in one language, newest first, without content. */
@@ -157,11 +190,22 @@ const createVersionsService = ({ strapi }) => {
      * version 1, so the content at the moment of the backfill is the base
      * every later change is compared with.
      *
-     * Safe to run again: a page that has versions is skipped. One page that
-     * fails does not stop the others. With `dryRun` nothing is stored and
+     * Safe to run again, and safe to start twice: a page that has versions
+     * is skipped. One page that fails does not stop the others. With `dryRun` nothing is stored and
      * the report tells what would be created.
      */
     async backfill({ dryRun = false } = {}) {
+      // A dry run stores nothing, so it never has to wait.
+      if (dryRun) return this.runBackfill({ dryRun });
+
+      // One at a time: a second call while one runs gets the report of that run.
+      runningBackfill ??= this.runBackfill({ dryRun }).finally(() => {
+        runningBackfill = null;
+      });
+      return runningBackfill;
+    },
+
+    async runBackfill({ dryRun }) {
       const report = { dryRun, created: 0, skipped: 0, failed: [], byContentType: {} };
 
       for (const uid of trackedContentTypes()) {
@@ -180,8 +224,9 @@ const createVersionsService = ({ strapi }) => {
             if (await this.hasVersions({ uid, documentId, locale })) {
               counts.skipped += 1;
             } else {
-              if (!dryRun) await this.capture({ uid, documentId, locale, user: null });
-              counts.created += 1;
+              // null: another instance stored it in the meantime
+              const stored = dryRun || (await this.capture({ uid, documentId, locale, user: null }));
+              counts[stored ? 'created' : 'skipped'] += 1;
             }
           } catch (error) {
             counts.failed += 1;

@@ -1004,3 +1004,65 @@ describe('a single type', () => {
     expect(body.data.length).toBeGreaterThan(0);
   });
 });
+
+describe('when two things store a version at the same moment', () => {
+  const rowsOf = (documentId) =>
+    strapi.db.query(VERSION).findMany({ where: { relatedDocumentId: documentId } });
+
+  it('the database refuses a second version with the same number', async () => {
+    const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+    const [{ contentType, relatedDocumentId, locale, versionNumber, snapshot }] =
+      await rowsOf(documentId);
+
+    await expect(
+      strapi.db.query(VERSION).create({
+        data: { contentType, relatedDocumentId, locale, versionNumber, snapshot },
+      })
+    ).rejects.toThrow();
+    expect(await rowsOf(documentId)).toHaveLength(1);
+  });
+
+  it('the same content is stored once', async () => {
+    const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+    await strapi.db.query(VERSION).deleteMany({ where: { relatedDocumentId: documentId } });
+    const capture = () => versions().capture({ uid: PAGE, documentId, locale: 'en', user: null });
+
+    await Promise.all([capture(), capture(), capture()]);
+
+    const rows = await rowsOf(documentId);
+    expect(rows.map((row) => row.versionNumber)).toEqual([1]);
+  });
+
+  it('two backfills create every version once and give the same report', async () => {
+    await strapi.db.query(VERSION).deleteMany({ where: {} });
+
+    const [first, second] = await Promise.all([versions().backfill(), versions().backfill()]);
+
+    const rows = await strapi.db.query(VERSION).findMany({});
+    const keys = rows.map((row) => `${row.contentType} ${row.relatedDocumentId} ${row.locale}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(first.created).toBe(rows.length);
+    expect(second).toEqual(first);
+    expect(first.failed).toEqual([]);
+  });
+
+  it('a backfill can be started again once the first has finished', async () => {
+    await versions().backfill();
+
+    const again = await versions().backfill();
+
+    expect(again.created).toBe(0);
+  });
+
+  it('a dry run does not wait for or join a backfill that is running', async () => {
+    await strapi.db.query(VERSION).deleteMany({ where: {} });
+
+    const [real, dry] = await Promise.all([
+      versions().backfill(),
+      versions().backfill({ dryRun: true }),
+    ]);
+
+    expect(real.dryRun).toBe(false);
+    expect(dry.dryRun).toBe(true);
+  });
+});

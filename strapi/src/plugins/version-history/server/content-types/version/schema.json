@@ -9,6 +9,13 @@
   "options": {
     "draftAndPublish": false
   },
+  "indexes": [
+    {
+      "name": "version_history_versions_number_unique",
+      "columns": ["content_type", "related_document_id", "locale", "version_number"],
+      "type": "unique"
+    }
+  ],
   "pluginOptions": {
     "content-manager": {
       "visible": false
