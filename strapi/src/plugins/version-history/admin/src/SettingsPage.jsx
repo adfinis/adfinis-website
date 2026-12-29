@@ -204,25 +204,19 @@ const SettingsPage = () => {
         />
         <Layouts.Content>
           <Flex direction="column" alignItems="stretch" gap={7}>
+            <Card
+              title="Content types"
+              description="Nothing is versioned until it is switched on here. A content type that is switched on gets a new version each time one of its entries is published. Switching it off stops new versions. The versions that exist are kept."
+            >
+              <Typography textColor="neutral600">
+                Only content types with draft and publish are listed. A version is stored when an
+                entry is published, and a restore is put in its draft. A content type without
+                draft and publish has neither. To add one, turn on draft and publish for it in the
+                Content-Type Builder.
+              </Typography>
+            </Card>
+
             <Box background="neutral0" hasRadius shadow="filterShadow">
-              <Box paddingTop={6} paddingBottom={6} paddingLeft={7} paddingRight={7}>
-                <Flex direction="column" alignItems="stretch" gap={1}>
-                  <Typography variant="delta" tag="h2">
-                    Content types
-                  </Typography>
-                  <Typography textColor="neutral600">
-                    Nothing is versioned until it is switched on here. A content type that is
-                    switched on gets a new version each time one of its entries is published.
-                    Switching it off stops new versions. The versions that exist are kept.
-                  </Typography>
-                  <Typography textColor="neutral600">
-                    Only content types with draft and publish are listed. A version is stored when
-                    an entry is published, and a restore is put in its draft. A content type
-                    without draft and publish has neither. To add one, turn on draft and publish
-                    for it in the Content-Type Builder.
-                  </Typography>
-                </Flex>
-              </Box>
               <Tabs.Root defaultValue={KINDS[0].kind}>
                 <Tabs.List aria-label="Content types by kind">
                   {KINDS.map(({ kind, title }) => (
