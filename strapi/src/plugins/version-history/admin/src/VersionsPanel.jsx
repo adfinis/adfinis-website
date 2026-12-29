@@ -124,7 +124,8 @@ const VersionsPanel = ({ model, documentId, document, collectionType }) => {
           <Typography textColor="neutral600">No version stored yet</Typography>
         )}
         <Button
-          variant="secondary"
+          // the same weight as "Open preview" in the block above
+          variant="tertiary"
           fullWidth
           disabled={!canRestore}
           onClick={() => setIsRestoring(true)}
