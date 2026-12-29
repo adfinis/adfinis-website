@@ -95,8 +95,9 @@ const VersionsPanel = ({ model, documentId, document, collectionType }) => {
    * `document` to go with it and the block stays hidden.
    */
   const savedDocumentId =
-    collectionType === 'collection-types' && document?.documentId === documentId
-      ? documentId
+    // a single type has no documentId in its address: the entry on screen is the one
+    collectionType === 'single-types' || document?.documentId === documentId
+      ? document?.documentId
       : undefined;
 
   useRestoredNotice(savedDocumentId);
@@ -140,7 +141,7 @@ const VersionsPanel = ({ model, documentId, document, collectionType }) => {
               setIsRestoring(false);
               window.sessionStorage.setItem(
                 NOTICE_KEY,
-                JSON.stringify({ documentId, message: noticeFor(version, result) })
+                JSON.stringify({ documentId: savedDocumentId, message: noticeFor(version, result) })
               );
               reloadAsDraft();
             }}
