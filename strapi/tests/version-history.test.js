@@ -99,6 +99,15 @@ describe('plugin', () => {
     expect(config.contentTypes).toBeUndefined();
     expect(config.maxVersions).toBeNull();
   });
+
+  it('has a name and a description for the list of plugins in the admin', () => {
+    const { info } = strapi.config.get('enabledPlugins')['version-history'];
+
+    expect(info.displayName).toBe('Version History');
+    expect(info.description).toBe(
+      'Keeps a restorable version of an entry each time it is published.'
+    );
+  });
 });
 
 describe('a version is stored', () => {

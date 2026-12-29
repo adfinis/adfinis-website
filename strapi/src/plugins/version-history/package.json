@@ -2,10 +2,11 @@
   "name": "version-history",
   "version": "0.0.0",
   "private": true,
-  "description": "Keeps a restorable version of a page each time it is published.",
+  "description": "Keeps a restorable version of an entry each time it is published.",
   "strapi": {
     "kind": "plugin",
     "name": "version-history",
-    "displayName": "Version History"
+    "displayName": "Version History",
+    "description": "Keeps a restorable version of an entry each time it is published."
   }
 }
