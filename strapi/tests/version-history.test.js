@@ -1005,6 +1005,39 @@ describe('a single type', () => {
   });
 });
 
+describe('a version id that is not a usable number', () => {
+  // Postgres refuses such an id with an error, where SQLite just finds nothing.
+  it.each(['abc', '1.5', '-1', '0', '99999999999999999999', '2147483648'])(
+    'is not looked up in the database: %s',
+    async (id) => {
+      const query = jest.spyOn(strapi.db, 'query');
+
+      const found = await versions().findOne(id);
+      const queried = query.mock.calls.length;
+      query.mockRestore();
+
+      expect(found).toBeNull();
+      expect(queried).toBe(0);
+    }
+  );
+
+  it('still finds a version by its id as text, as it comes from a url', async () => {
+    const { documentId } = await pages().create({ data: pageData(), status: 'published' });
+    const [version] = await versionsOf(documentId);
+
+    expect((await versions().findOne(String(version.id))).id).toBe(version.id);
+  });
+
+  it('answers 404 through the admin api', async () => {
+    const token = await loginAs(await superAdmin());
+
+    await request(strapi.server.httpServer)
+      .get('/version-history/versions/abc')
+      .set('Authorization', `Bearer ${token}`)
+      .expect(404);
+  });
+});
+
 describe('when two things store a version at the same moment', () => {
   const rowsOf = (documentId) =>
     strapi.db.query(VERSION).findMany({ where: { relatedDocumentId: documentId } });

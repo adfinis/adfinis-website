@@ -4,6 +4,8 @@ const _ = require('lodash');
 const { errors } = require('@strapi/utils');
 const { buildPopulate, buildSnapshot, snapshotToData } = require('../snapshot');
 
+/** The largest id the database can hold (a 32 bit integer). */
+const MAX_ID = 2147483647;
 /** How often a version is offered again when its number was taken meanwhile. */
 const MAX_ATTEMPTS = 3;
 
@@ -141,7 +143,11 @@ const createVersionsService = ({ strapi }) => {
       });
     },
 
-    findOne(id) {
+    /** `id` may be text, as it comes from a url. Null when there is no such version. */
+    async findOne(id) {
+      // Postgres answers an id that is not a whole number in range with an error
+      if (!/^[1-9]\d{0,9}$/.test(String(id)) || Number(id) > MAX_ID) return null;
+
       return versions().findOne({
         where: { id },
         populate: { author: { select: ['id', 'firstname', 'lastname', 'username'] } },
