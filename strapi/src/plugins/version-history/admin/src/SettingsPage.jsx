@@ -12,14 +12,13 @@ const KINDS = [
 ];
 
 /** The measures of the permissions table on Strapi's role page. */
-const LABEL_WIDTH = '20rem';
 const CELL_WIDTH = '16rem';
 const ROW_HEIGHT = '5.3rem';
 
 /**
  * One tab of content types, laid out like the permissions of a role: a
  * column heading with a checkbox for all of them, and one row per content
- * type with a single checkbox.
+ * type with a single checkbox. The column sits at the right edge.
  */
 const ContentTypeTable = ({ contentTypes, enabled, onToggle, onToggleAll }) => {
   if (!contentTypes.length) {
@@ -35,8 +34,8 @@ const ContentTypeTable = ({ contentTypes, enabled, onToggle, onToggleAll }) => {
 
   return (
     <Box background="neutral0">
-      <Box paddingTop={6} paddingBottom={4} style={{ paddingLeft: LABEL_WIDTH }}>
-        <Flex width={CELL_WIDTH} direction="column" alignItems="center" gap={3}>
+      <Flex paddingTop={6} paddingBottom={4} justifyContent="flex-end">
+        <Flex width={CELL_WIDTH} shrink={0} direction="column" alignItems="center" gap={3}>
           <Typography variant="sigma" textColor="neutral500">
             Versioning enabled
           </Typography>
@@ -46,7 +45,7 @@ const ContentTypeTable = ({ contentTypes, enabled, onToggle, onToggleAll }) => {
             onCheckedChange={(value) => onToggleAll(contentTypes, Boolean(value))}
           />
         </Flex>
-      </Box>
+      </Flex>
       {contentTypes.map((type, index) => (
         <Flex
           key={type.uid}
@@ -54,7 +53,7 @@ const ContentTypeTable = ({ contentTypes, enabled, onToggle, onToggleAll }) => {
           alignItems="center"
           background={index % 2 === 0 ? 'neutral100' : 'neutral0'}
         >
-          <Flex width={LABEL_WIDTH} shrink={0} paddingLeft={6} paddingRight={2}>
+          <Flex flex={1} minWidth={0} paddingLeft={6} paddingRight={2}>
             <Typography ellipsis title={type.uid}>
               {type.displayName}
             </Typography>
@@ -216,7 +215,8 @@ const SettingsPage = () => {
               </Typography>
             </Card>
 
-            <Box background="neutral0" hasRadius shadow="filterShadow">
+            {/* No background here, as on the role page: the tab list draws its own. */}
+            <Box hasRadius shadow="filterShadow">
               <Tabs.Root defaultValue={KINDS[0].kind}>
                 <Tabs.List aria-label="Content types by kind">
                   {KINDS.map(({ kind, title }) => (
