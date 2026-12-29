@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Box, Button, Flex, Switch, Typography } from '@strapi/design-system';
+import { Box, Button, Checkbox, Flex, Tabs, Typography } from '@strapi/design-system';
 import { Check } from '@strapi/icons';
 import { Layouts, Page, useFetchClient, useNotification } from '@strapi/strapi/admin';
 
@@ -7,11 +7,72 @@ import { Layouts, Page, useFetchClient, useNotification } from '@strapi/strapi/a
 const PERMISSIONS = [{ action: 'plugin::version-history.settings', subject: null }];
 
 const KINDS = [
-  { kind: 'collectionType', title: 'Collection types' },
-  { kind: 'singleType', title: 'Single types' },
+  { kind: 'collectionType', title: 'Collection Types' },
+  { kind: 'singleType', title: 'Single Types' },
 ];
 
-const Card = ({ title, description, note, children }) => (
+/** The measures of the permissions table on Strapi's role page. */
+const LABEL_WIDTH = '20rem';
+const CELL_WIDTH = '16rem';
+const ROW_HEIGHT = '5.3rem';
+
+/**
+ * One tab of content types, laid out like the permissions of a role: a
+ * column heading with a checkbox for all of them, and one row per content
+ * type with a single checkbox.
+ */
+const ContentTypeTable = ({ contentTypes, enabled, onToggle, onToggleAll }) => {
+  if (!contentTypes.length) {
+    return (
+      <Box padding={6}>
+        <Typography textColor="neutral600">No content types with draft and publish.</Typography>
+      </Box>
+    );
+  }
+
+  const count = contentTypes.filter((type) => enabled.includes(type.uid)).length;
+  const all = count === contentTypes.length;
+
+  return (
+    <Box background="neutral0">
+      <Box paddingTop={6} paddingBottom={4} style={{ paddingLeft: LABEL_WIDTH }}>
+        <Flex width={CELL_WIDTH} direction="column" alignItems="center" gap={3}>
+          <Typography variant="sigma" textColor="neutral500">
+            Versioning enabled
+          </Typography>
+          <Checkbox
+            aria-label="Versioning enabled for all"
+            checked={count > 0 && !all ? 'indeterminate' : all}
+            onCheckedChange={(value) => onToggleAll(contentTypes, Boolean(value))}
+          />
+        </Flex>
+      </Box>
+      {contentTypes.map((type, index) => (
+        <Flex
+          key={type.uid}
+          height={ROW_HEIGHT}
+          alignItems="center"
+          background={index % 2 === 0 ? 'neutral100' : 'neutral0'}
+        >
+          <Flex width={LABEL_WIDTH} shrink={0} paddingLeft={6} paddingRight={2}>
+            <Typography ellipsis title={type.uid}>
+              {type.displayName}
+            </Typography>
+          </Flex>
+          <Flex width={CELL_WIDTH} shrink={0} justifyContent="center">
+            <Checkbox
+              aria-label={`Versioning enabled for ${type.displayName}`}
+              checked={enabled.includes(type.uid)}
+              onCheckedChange={(value) => onToggle(type.uid, Boolean(value))}
+            />
+          </Flex>
+        </Flex>
+      ))}
+    </Box>
+  );
+};
+
+const Card = ({ title, description, children }) => (
   <Box background="neutral0" hasRadius shadow="filterShadow" paddingTop={6} paddingBottom={6} paddingLeft={7} paddingRight={7}>
     <Flex direction="column" alignItems="stretch" gap={4}>
       <Flex direction="column" alignItems="stretch" gap={1}>
@@ -19,7 +80,6 @@ const Card = ({ title, description, note, children }) => (
           {title}
         </Typography>
         <Typography textColor="neutral600">{description}</Typography>
-        {note && <Typography textColor="neutral600">{note}</Typography>}
       </Flex>
       {children}
     </Flex>
@@ -95,6 +155,13 @@ const SettingsPage = () => {
   const toggle = (uid, on) =>
     setEnabled((current) => (on ? [...current, uid] : current.filter((other) => other !== uid)));
 
+  const toggleAll = (types, on) =>
+    setEnabled((current) => {
+      const uids = types.map((type) => type.uid);
+      const others = current.filter((uid) => !uids.includes(uid));
+      return on ? [...others, ...uids] : others;
+    });
+
   const save = async (event) => {
     event.preventDefault();
     setIsSaving(true);
@@ -137,41 +204,45 @@ const SettingsPage = () => {
         />
         <Layouts.Content>
           <Flex direction="column" alignItems="stretch" gap={7}>
-            <Card
-              title="Content types"
-              description="Nothing is versioned until it is switched on here. A content type that is switched on gets a new version each time one of its entries is published. Switching it off stops new versions. The versions that exist are kept."
-              note="Only content types with draft and publish are listed. A version is stored when an entry is published, and a restore is put in its draft. A content type without draft and publish has neither. To add one, turn on draft and publish for it in the Content-Type Builder."
-            >
-              {KINDS.map(({ kind, title }) => (
-                <Flex key={kind} direction="column" alignItems="stretch" gap={3}>
-                  <Typography variant="sigma" textColor="neutral600" tag="h3">
-                    {title}
+            <Box background="neutral0" hasRadius shadow="filterShadow">
+              <Box paddingTop={6} paddingBottom={6} paddingLeft={7} paddingRight={7}>
+                <Flex direction="column" alignItems="stretch" gap={1}>
+                  <Typography variant="delta" tag="h2">
+                    Content types
                   </Typography>
-                  <Flex tag="ul" direction="column" alignItems="stretch" gap={3}>
-                    {contentTypes
-                      .filter((type) => type.kind === kind)
-                      .map((type) => (
-                        <Flex tag="li" key={type.uid} justifyContent="space-between" gap={4}>
-                          <Flex direction="column" alignItems="flex-start">
-                            <Typography fontWeight="bold">{type.displayName}</Typography>
-                            <Typography variant="pi" textColor="neutral600">
-                              {type.uid}
-                            </Typography>
-                          </Flex>
-                          <Switch
-                            aria-label={`Version history for ${type.displayName}`}
-                            onLabel="On"
-                            offLabel="Off"
-                            visibleLabels
-                            checked={enabled.includes(type.uid)}
-                            onCheckedChange={(on) => toggle(type.uid, on)}
-                          />
-                        </Flex>
-                      ))}
-                  </Flex>
+                  <Typography textColor="neutral600">
+                    Nothing is versioned until it is switched on here. A content type that is
+                    switched on gets a new version each time one of its entries is published.
+                    Switching it off stops new versions. The versions that exist are kept.
+                  </Typography>
+                  <Typography textColor="neutral600">
+                    Only content types with draft and publish are listed. A version is stored when
+                    an entry is published, and a restore is put in its draft. A content type
+                    without draft and publish has neither. To add one, turn on draft and publish
+                    for it in the Content-Type Builder.
+                  </Typography>
                 </Flex>
-              ))}
-            </Card>
+              </Box>
+              <Tabs.Root defaultValue={KINDS[0].kind}>
+                <Tabs.List aria-label="Content types by kind">
+                  {KINDS.map(({ kind, title }) => (
+                    <Tabs.Trigger key={kind} value={kind}>
+                      {title}
+                    </Tabs.Trigger>
+                  ))}
+                </Tabs.List>
+                {KINDS.map(({ kind }) => (
+                  <Tabs.Content key={kind} value={kind}>
+                    <ContentTypeTable
+                      contentTypes={contentTypes.filter((type) => type.kind === kind)}
+                      enabled={enabled}
+                      onToggle={toggle}
+                      onToggleAll={toggleAll}
+                    />
+                  </Tabs.Content>
+                ))}
+              </Tabs.Root>
+            </Box>
 
             <Card
               title="Backfill"

@@ -102,9 +102,11 @@ draft of that page and language. Good to know:
 
 **Settings > Version History** in the admin has two parts.
 
-**Content types.** A switch for every collection type and single type of
-the project that has draft and publish. Save applies it at once, without a
-restart or a deployment.
+**Content types.** Two tabs, *Collection Types* and *Single Types*, laid
+out like the permissions of a role. Every content type of the project that
+has draft and publish has one checkbox, in the column *Versioning enabled*.
+The checkbox in the column heading sets all of the tab. Save applies it at
+once, without a restart or a deployment.
 
 - Nothing is switched on at the start. The choice is stored in the
   database, so every environment (local, staging, production) has its own.
