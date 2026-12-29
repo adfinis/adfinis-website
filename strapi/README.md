@@ -45,6 +45,10 @@ npm run test
 - To add a test: add the documents it needs to `tests/seed.js`, then add an `it(...)` to `tests/tags.test.js` that sends the same request as `nextjs/src/lib/strapi.ts`.
 - For a new test file, copy the `beforeAll` and `afterAll` from `tests/tags.test.js`.
 
+## 🕘 Version history
+
+Every publication of a page is kept as a version that can be restored into the draft. This is done by a local plugin, see [`src/plugins/version-history/README.md`](src/plugins/version-history/README.md).
+
 ## ⚙️ Deployment
 
 Strapi gives you many possible deployment options for your project including [Strapi Cloud](https://cloud.strapi.io). Browse the [deployment section of the documentation](https://docs.strapi.io/dev-docs/deployment) to find the best solution for your use case.

@@ -1,0 +1,56 @@
+{
+  "kind": "collectionType",
+  "collectionName": "version_history_versions",
+  "info": {
+    "singularName": "version",
+    "pluralName": "versions",
+    "displayName": "Version"
+  },
+  "options": {
+    "draftAndPublish": false
+  },
+  "indexes": [
+    {
+      "name": "version_history_versions_number_unique",
+      "columns": ["content_type", "related_document_id", "locale", "version_number"],
+      "type": "unique"
+    }
+  ],
+  "pluginOptions": {
+    "content-manager": {
+      "visible": false
+    },
+    "content-type-builder": {
+      "visible": false
+    }
+  },
+  "attributes": {
+    "contentType": {
+      "type": "string",
+      "required": true
+    },
+    "relatedDocumentId": {
+      "type": "string",
+      "required": true
+    },
+    "locale": {
+      "type": "string"
+    },
+    "versionNumber": {
+      "type": "integer",
+      "required": true
+    },
+    "snapshot": {
+      "type": "json",
+      "required": true
+    },
+    "author": {
+      "type": "relation",
+      "relation": "oneToOne",
+      "target": "admin::user"
+    },
+    "authorName": {
+      "type": "string"
+    }
+  }
+}
