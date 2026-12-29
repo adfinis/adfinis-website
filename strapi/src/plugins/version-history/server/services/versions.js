@@ -37,7 +37,6 @@ const sameSnapshot = (first, second) => _.isEqual(first, second);
 
 const createVersionsService = ({ strapi }) => {
   const versions = () => strapi.db.query(VERSION_UID);
-  const config = (key) => strapi.config.get(`plugin::version-history.${key}`);
   const getModel = (uid) => strapi.getModel(uid);
   /** The content types that get version history: see services/settings.js. */
   const trackedContentTypes = () =>
@@ -55,21 +54,6 @@ const createVersionsService = ({ strapi }) => {
 
   const latestIn = (scope) =>
     versions().findOne({ where: scope, orderBy: { versionNumber: 'desc' } });
-
-  const prune = async (scope) => {
-    const max = config('maxVersions');
-    if (!max) return;
-
-    const tooOld = await versions().findMany({
-      where: scope,
-      orderBy: { versionNumber: 'desc' },
-      offset: max,
-      select: ['id'],
-    });
-    if (tooOld.length) {
-      await versions().deleteMany({ where: { id: { $in: tooOld.map((version) => version.id) } } });
-    }
-  };
 
   /** The backfill that is running in this Strapi instance, if any. */
   let runningBackfill = null;
@@ -126,7 +110,6 @@ const createVersionsService = ({ strapi }) => {
               },
             })
           );
-          await prune(scope);
           return version;
         } catch (error) {
           if (!isNumberTaken(error) || attempt === MAX_ATTEMPTS) throw error;

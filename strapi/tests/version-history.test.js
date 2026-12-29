@@ -97,7 +97,8 @@ describe('plugin', () => {
     const config = strapi.config.get('plugin::version-history');
     // which content types are versioned is a setting in the admin, not config
     expect(config.contentTypes).toBeUndefined();
-    expect(config.maxVersions).toBeNull();
+    // every version is kept: there is no maximum to set
+    expect(config.maxVersions).toBeUndefined();
   });
 
   it('has a name and a description for the list of plugins in the admin', () => {
@@ -256,20 +257,18 @@ describe('no version is stored', () => {
 
 describe('housekeeping', () => {
   afterEach(() => {
-    strapi.config.set('plugin::version-history.maxVersions', null);
     jest.restoreAllMocks();
   });
 
-  it('keeps only the newest versions when a maximum is set', async () => {
-    strapi.config.set('plugin::version-history.maxVersions', 2);
+  it('keeps every version', async () => {
     const { documentId } = await pages().create({ data: pageData(), status: 'published' });
 
-    for (const title of ['Second', 'Third']) {
+    for (const title of ['Second', 'Third', 'Fourth']) {
       await pages().update({ documentId, data: { metadata_title: title }, status: 'published' });
     }
 
     const found = await versionsOf(documentId);
-    expect(found.map((version) => version.versionNumber)).toEqual([3, 2]);
+    expect(found.map((version) => version.versionNumber)).toEqual([4, 3, 2, 1]);
   });
 
   it('removes the versions of a page that is deleted', async () => {

@@ -17,25 +17,21 @@ record of who published them.
 
 ## Configuration
 
-In `config/plugins.ts`:
+In `config/plugins.ts` the plugin is only switched on. It has no options:
 
 ```ts
 "version-history": {
   enabled: true,
   resolve: "./src/plugins/version-history",
-  config: {
-    maxVersions: null,
-  },
 },
 ```
 
-| Option | Meaning |
-|---|---|
-| `maxVersions` | `null` keeps every version. A number keeps only that many per page and language; older ones are deleted. |
+Which content types get version history is chosen in the admin: see the
+settings page below. **Nothing is versioned until a content type is
+switched on there**, in every environment separately.
 
-Which content types get version history is not config. It is chosen in the
-admin: see the settings page below. **Nothing is versioned until a content
-type is switched on there**, in every environment separately.
+Every version is kept. There is no maximum and nothing is cleaned up, apart
+from the versions of a page that is deleted.
 
 ## What a version holds
 
@@ -232,6 +228,6 @@ npm run test
 | `server/config.js` | Default config and its validation. |
 | `server/capture.js` | The middleware that notices a publication. |
 | `server/snapshot.js` | Pure functions: entry to snapshot, snapshot to data. |
-| `server/services/versions.js` | Stores, lists, prunes and restores versions. |
+| `server/services/versions.js` | Stores, lists and restores versions. |
 | `server/controllers/versions.js`, `server/routes/index.js` | The admin API. |
 | `server/content-types/version/schema.json` | The version table. |
