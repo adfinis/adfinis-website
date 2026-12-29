@@ -112,7 +112,7 @@ const BackfillReport = ({ report, names }) => {
 };
 
 /**
- * Proof of concept. Settings > Versioning settings:
+ * Settings > Versioning settings:
  * - choose which content types get version history
  * - give live pages that have no version yet their version 1 (backfill)
  */

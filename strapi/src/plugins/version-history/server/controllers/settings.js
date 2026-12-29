@@ -1,6 +1,6 @@
 'use strict';
 
-/** Proof of concept: the settings page of the plugin in the admin. */
+/** The settings page of the plugin in the admin. */
 const createSettingsController = ({ strapi }) => {
   const settings = () => strapi.plugin('version-history').service('settings');
   const versions = () => strapi.plugin('version-history').service('versions');

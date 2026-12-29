@@ -4,7 +4,7 @@ export default {
   register(app) {
     app.registerPlugin({ id: PLUGIN_ID, name: PLUGIN_ID });
 
-    // Proof of concept: Settings > Global settings > Versioning settings.
+    // Settings > Global settings > Versioning settings.
     // A plugin can add a link to Global settings or to a section of its
     // own. Strapi does not let it add one to Administration panel.
     app.addSettingsLink('global', {

@@ -175,7 +175,7 @@ const createVersionsService = ({ strapi }) => {
     },
 
     /**
-     * Proof of concept. Gives every live page that has no version yet a
+     * Gives every live page that has no version yet a
      * version 1, so the content at the moment of the backfill is the base
      * every later change is compared with.
      *

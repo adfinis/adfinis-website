@@ -596,7 +596,7 @@ describe('the admin api', () => {
 });
 
 /**
- * Proof of concept: give every page that is already live a version 1, in
+ * Gives every page that is already live a version 1, in
  * one go. Without it, a page only gets its first version the next time it
  * is published.
  */
@@ -732,7 +732,7 @@ describe('backfill', () => {
 });
 
 /**
- * Proof of concept: choose in the admin which content types get version
+ * Choose in the admin which content types get version
  * history, and run the backfill from there.
  */
 describe('settings', () => {
@@ -932,7 +932,7 @@ describe('settings', () => {
   });
 });
 
-/** Proof of concept: version history for a single type, switched on in the settings. */
+/** Version history for a single type, switched on in the settings. */
 describe('a single type', () => {
   const settings = () => strapi.plugin('version-history').service('settings');
   const footer = () => strapi.documents(FOOTER);

@@ -94,7 +94,7 @@ draft of that page and language. Good to know:
 - **Schema changes.** Fields and section types that were removed from the
   code since are skipped. Fields that were added since are left as they are.
 
-## Settings page (proof of concept)
+## Settings page
 
 **Settings > Versioning settings** in the admin, under *Global settings*,
 has two parts.
@@ -125,7 +125,7 @@ The page and its three routes need the permission *Manage the Version
 History settings*. Super admins have it. Give it to another role under
 Settings > Roles > Settings > Version history.
 
-## Backfill (proof of concept)
+## Backfill
 
 Without a backfill, a page that was live before the plugin was installed
 gets its first version at its next publication (the baseline rule above).
@@ -156,9 +156,11 @@ npm run versions:backfill                # store the versions
 It is `backfill()` in `server/services/versions.js`, called by
 `scripts/backfill-versions.js`.
 
-What the proof of concept showed: 308 live pages with eight sections each
-took 0.8 seconds on a local SQLite database. Not tried yet: Postgres, and
-the real content.
+How long it takes: on a copy of production on Postgres 17 (December 2026),
+1378 live entries of 16 content types took 20 seconds through the button.
+The version table was 5.9 MB afterwards, about 3.5 kB a version. The button
+runs the backfill inside one request, so with much more content the
+command line is the safer way.
 
 ## Admin API
 
@@ -174,7 +176,7 @@ content API.
 **update** a content type in the content manager may see its versions.
 Everyone else gets `403`.
 
-Settings routes (proof of concept), for roles with *Manage the Version
+Settings routes, for roles with *Manage the Version
 History settings*:
 
 | Route | What it does |

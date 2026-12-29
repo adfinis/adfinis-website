@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * Proof of concept (AW-443). Gives every live page that has no version yet
+ * Gives every live page that has no version yet
  * a version 1, so the version history has a base for content that was
  * published before the version-history plugin was installed.
  *
