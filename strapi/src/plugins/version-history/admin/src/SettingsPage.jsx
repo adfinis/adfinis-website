@@ -6,6 +6,11 @@ import { Layouts, Page, useFetchClient, useNotification } from '@strapi/strapi/a
 /** The right to open this page: given per role under Settings > Roles. */
 const PERMISSIONS = [{ action: 'plugin::version-history.settings', subject: null }];
 
+const KINDS = [
+  { kind: 'collectionType', title: 'Collection types' },
+  { kind: 'singleType', title: 'Single types' },
+];
+
 const Card = ({ title, description, children }) => (
   <Box background="neutral0" hasRadius shadow="filterShadow" paddingTop={6} paddingBottom={6} paddingLeft={7} paddingRight={7}>
     <Flex direction="column" alignItems="stretch" gap={4}>
@@ -133,28 +138,40 @@ const SettingsPage = () => {
           <Flex direction="column" alignItems="stretch" gap={7}>
             <Card
               title="Content types"
-              description="A content type that is switched on gets a new version each time one of its pages is published. Switching it off stops new versions. The versions that exist are kept."
+              description="Nothing is versioned until it is switched on here. A content type that is switched on gets a new version each time one of its entries is published. Switching it off stops new versions. The versions that exist are kept."
             >
-              <Flex tag="ul" direction="column" alignItems="stretch" gap={3}>
-                {contentTypes.map((type) => (
-                  <Flex tag="li" key={type.uid} justifyContent="space-between" gap={4}>
-                    <Flex direction="column" alignItems="flex-start">
-                      <Typography fontWeight="bold">{type.displayName}</Typography>
-                      <Typography variant="pi" textColor="neutral600">
-                        {type.uid}
-                      </Typography>
-                    </Flex>
-                    <Switch
-                      aria-label={`Version history for ${type.displayName}`}
-                      onLabel="On"
-                      offLabel="Off"
-                      visibleLabels
-                      checked={enabled.includes(type.uid)}
-                      onCheckedChange={(on) => toggle(type.uid, on)}
-                    />
+              {KINDS.map(({ kind, title }) => (
+                <Flex key={kind} direction="column" alignItems="stretch" gap={3}>
+                  <Typography variant="sigma" textColor="neutral600" tag="h3">
+                    {title}
+                  </Typography>
+                  <Flex tag="ul" direction="column" alignItems="stretch" gap={3}>
+                    {contentTypes
+                      .filter((type) => type.kind === kind)
+                      .map((type) => (
+                        <Flex tag="li" key={type.uid} justifyContent="space-between" gap={4}>
+                          <Flex direction="column" alignItems="flex-start">
+                            <Typography fontWeight="bold">{type.displayName}</Typography>
+                            <Typography variant="pi" textColor="neutral600">
+                              {type.versionable
+                                ? type.uid
+                                : 'Not possible: this content type has no draft and publish.'}
+                            </Typography>
+                          </Flex>
+                          <Switch
+                            aria-label={`Version history for ${type.displayName}`}
+                            onLabel="On"
+                            offLabel="Off"
+                            visibleLabels
+                            disabled={!type.versionable}
+                            checked={enabled.includes(type.uid)}
+                            onCheckedChange={(on) => toggle(type.uid, on)}
+                          />
+                        </Flex>
+                      ))}
                   </Flex>
-                ))}
-              </Flex>
+                </Flex>
+              ))}
             </Card>
 
             <Card

@@ -24,7 +24,6 @@ In `config/plugins.ts`:
   enabled: true,
   resolve: "./src/plugins/version-history",
   config: {
-    contentTypes: ["api::page.page", /* ... */],
     maxVersions: null,
   },
 },
@@ -32,10 +31,11 @@ In `config/plugins.ts`:
 
 | Option | Meaning |
 |---|---|
-| `contentTypes` | The uids that get version history. Other content types are ignored. |
 | `maxVersions` | `null` keeps every version. A number keeps only that many per page and language; older ones are deleted. |
 
-To add or remove a content type, change the list and restart Strapi.
+Which content types get version history is not config. It is chosen in the
+admin: see the settings page below. **Nothing is versioned until a content
+type is switched on there**, in every environment separately.
 
 ## What a version holds
 
@@ -102,12 +102,15 @@ draft of that page and language. Good to know:
 
 **Settings > Version History** in the admin has two parts.
 
-**Content types.** A switch for every content type that can be versioned:
-the project's own collection types with draft and publish. Save applies it
-at once, without a restart or a deployment.
+**Content types.** A switch for every collection type and single type of
+the project. Save applies it at once, without a restart or a deployment.
 
-- The list starts as `contentTypes` from `config/plugins.ts`. From the
-  first save on, the saved list is used and the config value is ignored.
+- Nothing is switched on at the start. The choice is stored in the
+  database, so every environment (local, staging, production) has its own.
+- A content type without draft and publish is listed, but cannot be
+  switched on: a version is stored at publication and restored into the
+  draft, and such a type has neither.
+- Content types of Strapi itself and of plugins are not listed.
 - Switching a content type off stops new versions and hides the Versions
   block. Its versions are kept, and come back when it is switched on again.
 - The saved list is kept in Strapi's core store (`plugin_version-history_settings`)
